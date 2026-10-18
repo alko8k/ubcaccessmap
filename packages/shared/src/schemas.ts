@@ -34,9 +34,17 @@ export const requestMagicLinkSchema = z.object({
   email: ubcEmailSchema,
 });
 
-export const verifyMagicLinkSchema = z.object({
-  token: z.string().min(20),
-});
+/** `client: "ios"` asks for the session token in the response, for the app's Keychain. */
+const verifyClientSchema = z.enum(["web", "ios"]).optional();
+
+export const verifyMagicLinkSchema = z.union([
+  z.object({ token: z.string().min(20), client: verifyClientSchema }),
+  z.object({
+    email: z.string().trim().toLowerCase().email(),
+    code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code from the email."),
+    client: verifyClientSchema,
+  }),
+]);
 
 export const sessionUserSchema = z.object({
   id: z.string(),

@@ -27,7 +27,7 @@ describe("email adapter construction in production without SMTP", () => {
   it("still fails loudly on the request that actually needs email", () => {
     const adapter = createLazyEmailAdapter(productionEnvWithoutSmtp);
     expect(() =>
-      adapter.sendMagicLink({ to: "someone@student.ubc.ca", verifyUrl: "https://example.com/v" }),
+      adapter.sendMagicLink({ to: "someone@student.ubc.ca", verifyUrl: "https://example.com/v", code: "123456" }),
     ).toThrow(/SMTP_USER/);
   });
 });

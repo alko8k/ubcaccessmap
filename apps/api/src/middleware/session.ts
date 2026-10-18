@@ -4,10 +4,24 @@ import type { Env } from "../env.js";
 import { hashSecret } from "../auth/crypto.js";
 import { forbidden, unauthorized } from "../errors.js";
 
+/**
+ * The session token from the website's cookie, or from the iOS app's
+ * `Authorization: Bearer` header. Both are the same kind of session.
+ */
+export function sessionTokenFrom(request: Request): string | undefined {
+  const cookie = request.cookies?.uam_session as string | undefined;
+  if (cookie) {
+    return cookie;
+  }
+  const header = request.get("authorization");
+  const match = header?.match(/^Bearer\s+(\S+)$/i);
+  return match?.[1];
+}
+
 export function sessionMiddleware(prisma: PrismaClient, env: Env) {
   return async (request: Request, _response: Response, next: NextFunction) => {
     try {
-      const token = request.cookies?.uam_session as string | undefined;
+      const token = sessionTokenFrom(request);
       if (!token) {
         next();
         return;

@@ -27,7 +27,8 @@ export function createSmtpEmailAdapter(options: SmtpOptions): EmailAdapter {
   });
 
   return {
-    async sendMagicLink({ to, verifyUrl }: MagicLinkEmail) {
+    async sendMagicLink({ to, verifyUrl, code }: MagicLinkEmail) {
+      const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
       await transporter.sendMail({
         from: options.from,
         to,
@@ -37,14 +38,18 @@ export function createSmtpEmailAdapter(options: SmtpOptions): EmailAdapter {
           "",
           verifyUrl,
           "",
-          "The link works once and expires in 15 minutes.",
+          `Using the iPhone app? Enter this code instead: ${spaced}`,
+          "",
+          "The link and code work once and expire in 15 minutes.",
           "If you did not request it, you can ignore this email — no account is created until the link is used.",
         ].join("\n"),
         html: [
           '<div style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#16181a">',
           "<p>Here is your sign-in link for UBC Access Map:</p>",
-          `<p><a href="${verifyUrl}" style="display:inline-block;padding:10px 16px;background:#6d4aa8;color:#fff;border-radius:4px;text-decoration:none">Sign in</a></p>`,
-          '<p style="color:#5c6469;font-size:13px">The link works once and expires in 15 minutes.</p>',
+          `<p><a href="${verifyUrl}" style="display:inline-block;padding:10px 16px;background:#1d4ed8;color:#fff;border-radius:8px;text-decoration:none">Sign in</a></p>`,
+          '<p style="margin-top:20px">Using the iPhone app? Enter this code instead:</p>',
+          `<p style="font-size:28px;font-weight:700;letter-spacing:4px;margin:4px 0 16px">${spaced}</p>`,
+          '<p style="color:#5c6469;font-size:13px">The link and code work once and expire in 15 minutes.</p>',
           '<p style="color:#5c6469;font-size:13px">If you did not request it, you can ignore this email — no account is created until the link is used.</p>',
           `<p style="color:#8b9297;font-size:12px;word-break:break-all">${verifyUrl}</p>`,
           "</div>",

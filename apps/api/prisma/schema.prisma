@@ -67,12 +67,16 @@ model User {
 }
 
 model MagicLinkToken {
-  id        String    @id @default(cuid())
-  email     String
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
+  id           String    @id @default(cuid())
+  email        String
+  tokenHash    String    @unique
+  /// The emailed 6-digit code, hashed with the email. Lets the iOS app sign in
+  /// without the link, which a free Apple account can't open in the app.
+  codeHash     String?
+  codeAttempts Int       @default(0)
+  expiresAt    DateTime
+  usedAt       DateTime?
+  createdAt    DateTime  @default(now())
 
   @@index([email, createdAt])
 }
