@@ -1,0 +1,878 @@
+{
+ "buildings": [
+  {
+   "id": "cmtm68ygq006syqwg8qnrtpuj",
+   "sourceId": "VBL10072",
+   "name": "Earth Sciences Building",
+   "code": "ESB",
+   "centroidLat": 49.26305,
+   "centroidLng": -123.252308,
+   "footprint": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -123.252375,
+       49.263154
+      ],
+      [
+       -123.251959,
+       49.262645
+      ],
+      [
+       -123.251619,
+       49.262764
+      ],
+      [
+       -123.252169,
+       49.263435
+      ],
+      [
+       -123.252895,
+       49.263181
+      ],
+      [
+       -123.252762,
+       49.263017
+      ],
+      [
+       -123.252375,
+       49.263154
+      ]
+     ]
+    ]
+   },
+   "heightM": 23.7,
+   "stepFreeAccess": "yes",
+   "hours": "Typically weekday daytime.",
+   "washroomCount": 1,
+   "bestRank": null
+  },
+  {
+   "id": "cmtm68xn2004oyqwgrah9cknu",
+   "sourceId": "VBL10078",
+   "name": "Institute for Computing Information and Cognitive Systems / Computer Science Building",
+   "code": "ICCS",
+   "centroidLat": 49.261167,
+   "centroidLng": -123.24883,
+   "footprint": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -123.248187,
+       49.261037
+      ],
+      [
+       -123.248629,
+       49.261578
+      ],
+      [
+       -123.248741,
+       49.261539
+      ],
+      [
+       -123.248759,
+       49.26156
+      ],
+      [
+       -123.248842,
+       49.261531
+      ],
+      [
+       -123.248825,
+       49.261511
+      ],
+      [
+       -123.248866,
+       49.261496
+      ],
+      [
+       -123.248858,
+       49.261487
+      ],
+      [
+       -123.249002,
+       49.261436
+      ],
+      [
+       -123.24901,
+       49.261446
+      ],
+      [
+       -123.249098,
+       49.261416
+      ],
+      [
+       -123.249085,
+       49.261401
+      ],
+      [
+       -123.249103,
+       49.261394
+      ],
+      [
+       -123.249113,
+       49.261407
+      ],
+      [
+       -123.249361,
+       49.26132
+      ],
+      [
+       -123.249354,
+       49.261311
+      ],
+      [
+       -123.249364,
+       49.261308
+      ],
+      [
+       -123.249374,
+       49.26132
+      ],
+      [
+       -123.249446,
+       49.261295
+      ],
+      [
+       -123.249307,
+       49.261126
+      ],
+      [
+       -123.249304,
+       49.261127
+      ],
+      [
+       -123.249266,
+       49.261082
+      ],
+      [
+       -123.249273,
+       49.261079
+      ],
+      [
+       -123.249007,
+       49.260753
+      ],
+      [
+       -123.248932,
+       49.260779
+      ],
+      [
+       -123.248943,
+       49.260792
+      ],
+      [
+       -123.248929,
+       49.260796
+      ],
+      [
+       -123.24892,
+       49.260786
+      ],
+      [
+       -123.248676,
+       49.260871
+      ],
+      [
+       -123.248687,
+       49.260884
+      ],
+      [
+       -123.248668,
+       49.260891
+      ],
+      [
+       -123.248655,
+       49.260875
+      ],
+      [
+       -123.248569,
+       49.260905
+      ],
+      [
+       -123.248703,
+       49.261069
+      ],
+      [
+       -123.248639,
+       49.261091
+      ],
+      [
+       -123.248742,
+       49.261217
+      ],
+      [
+       -123.248663,
+       49.261245
+      ],
+      [
+       -123.248616,
+       49.261189
+      ],
+      [
+       -123.248605,
+       49.261193
+      ],
+      [
+       -123.248593,
+       49.261178
+      ],
+      [
+       -123.248604,
+       49.261174
+      ],
+      [
+       -123.248424,
+       49.260954
+      ],
+      [
+       -123.248324,
+       49.260989
+      ],
+      [
+       -123.248306,
+       49.260967
+      ],
+      [
+       -123.248226,
+       49.260995
+      ],
+      [
+       -123.248244,
+       49.261017
+      ],
+      [
+       -123.248187,
+       49.261037
+      ]
+     ]
+    ]
+   },
+   "heightM": 29.7,
+   "stepFreeAccess": "yes",
+   "hours": "Card access after hours for CS students.",
+   "washroomCount": 1,
+   "bestRank": null
+  },
+  {
+   "id": "cmtm68wlc0022yqwgr6minpx1",
+   "sourceId": "VBL10248",
+   "name": "UBC Life Building",
+   "code": "LIFE",
+   "centroidLat": 49.267416,
+   "centroidLng": -123.249898,
+   "footprint": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -123.249243,
+       49.267345
+      ],
+      [
+       -123.249721,
+       49.267929
+      ],
+      [
+       -123.250881,
+       49.267522
+      ],
+      [
+       -123.250403,
+       49.266939
+      ],
+      [
+       -123.249243,
+       49.267345
+      ]
+     ]
+    ]
+   },
+   "heightM": 18.7,
+   "stepFreeAccess": "yes",
+   "hours": "Typically 7:00\u201323:00 during term.",
+   "washroomCount": 1,
+   "bestRank": null
+  },
+  {
+   "id": "cmtm68y1c005qyqwgm36tk3to",
+   "sourceId": "VBL10071",
+   "name": "UBC Aquatic Centre",
+   "code": "AQUA",
+   "centroidLat": 49.267697,
+   "centroidLng": -123.248431,
+   "footprint": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -123.247833,
+       49.267736
+      ],
+      [
+       -123.248265,
+       49.268264
+      ],
+      [
+       -123.249361,
+       49.26788
+      ],
+      [
+       -123.24888,
+       49.267293
+      ],
+      [
+       -123.24859,
+       49.267405
+      ],
+      [
+       -123.248253,
+       49.267564
+      ],
+      [
+       -123.247833,
+       49.267736
+      ]
+     ]
+    ]
+   },
+   "heightM": 14.2,
+   "stepFreeAccess": "yes",
+   "hours": "Recreation facility hours; membership or drop-in may be required for some areas.",
+   "washroomCount": 1,
+   "bestRank": null
+  },
+  {
+   "id": "cmtmlrbrt0023yqlmihwh5atv",
+   "sourceId": "VBL10307",
+   "name": "Doug Mitchell Thunderbird Sports Centre",
+   "code": "THUN",
+   "centroidLat": 49.260233,
+   "centroidLng": -123.241929,
+   "footprint": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -123.241594,
+       49.26066
+      ],
+      [
+       -123.241937,
+       49.261078
+      ],
+      [
+       -123.242337,
+       49.260938
+      ],
+      [
+       -123.24235,
+       49.260954
+      ],
+      [
+       -123.242468,
+       49.260913
+      ],
+      [
+       -123.242559,
+       49.261023
+      ],
+      [
+       -123.243014,
+       49.260863
+      ],
+      [
+       -123.242593,
+       49.26035
+      ],
+      [
+       -123.242642,
+       49.260333
+      ],
+      [
+       -123.242534,
+       49.260202
+      ],
+      [
+       -123.242375,
+       49.260257
+      ],
+      [
+       -123.24233,
+       49.260202
+      ],
+      [
+       -123.242306,
+       49.26021
+      ],
+      [
+       -123.242256,
+       49.260149
+      ],
+      [
+       -123.242272,
+       49.260134
+      ],
+      [
+       -123.242334,
+       49.260071
+      ],
+      [
+       -123.242362,
+       49.26
+      ],
+      [
+       -123.24236,
+       49.259928
+      ],
+      [
+       -123.242342,
+       49.259863
+      ],
+      [
+       -123.242284,
+       49.259793
+      ],
+      [
+       -123.242232,
+       49.259731
+      ],
+      [
+       -123.24216,
+       49.25968
+      ],
+      [
+       -123.242076,
+       49.259642
+      ],
+      [
+       -123.241963,
+       49.259623
+      ],
+      [
+       -123.241855,
+       49.259623
+      ],
+      [
+       -123.241753,
+       49.259637
+      ],
+      [
+       -123.241127,
+       49.259857
+      ],
+      [
+       -123.241042,
+       49.259907
+      ],
+      [
+       -123.240986,
+       49.259968
+      ],
+      [
+       -123.24096,
+       49.260036
+      ],
+      [
+       -123.240959,
+       49.260106
+      ],
+      [
+       -123.240979,
+       49.260165
+      ],
+      [
+       -123.241091,
+       49.260301
+      ],
+      [
+       -123.241164,
+       49.260353
+      ],
+      [
+       -123.24114,
+       49.260364
+      ],
+      [
+       -123.241396,
+       49.260677
+      ],
+      [
+       -123.241569,
+       49.260617
+      ],
+      [
+       -123.241594,
+       49.26066
+      ]
+     ]
+    ]
+   },
+   "heightM": 21.5,
+   "stepFreeAccess": "unknown",
+   "hours": null,
+   "washroomCount": 0,
+   "bestRank": null
+  },
+  {
+   "id": "cmtmlrctf002xyqlmfrj233nb",
+   "sourceId": "VBL10008",
+   "name": "UBC Botanical Garden - Reception Centre",
+   "code": "BOT3",
+   "centroidLat": 49.254169,
+   "centroidLng": -123.251325,
+   "footprint": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -123.251344,
+       49.254238
+      ],
+      [
+       -123.251405,
+       49.254246
+      ],
+      [
+       -123.251446,
+       49.254102
+      ],
+      [
+       -123.251393,
+       49.254096
+      ],
+      [
+       -123.251395,
+       49.254089
+      ],
+      [
+       -123.25115,
+       49.254058
+      ],
+      [
+       -123.251105,
+       49.254214
+      ],
+      [
+       -123.251342,
+       49.254244
+      ],
+      [
+       -123.251344,
+       49.254238
+      ]
+     ]
+    ]
+   },
+   "heightM": 7.3,
+   "stepFreeAccess": "unknown",
+   "hours": null,
+   "washroomCount": 0,
+   "bestRank": null
+  }
+ ],
+ "washrooms": [
+  {
+   "id": "cmtm68xo5004qyqwgnbe7b4ze",
+   "buildingId": "cmtm68xn2004oyqwgrah9cknu",
+   "buildingName": "Institute for Computing Information and Cognitive Systems / Computer Science Building",
+   "buildingCode": "ICCS",
+   "name": "X-wing level 2",
+   "floor": "2",
+   "directions": "From the Reboot Cafe entrance, take the elevator to level 2 and follow the X-wing corridor.",
+   "genderType": "womens",
+   "hours": null,
+   "latitude": 49.261167,
+   "longitude": -123.24883,
+   "voteCount": 0,
+   "bayesianScore": null,
+   "rankLetter": null,
+   "confidence": "none",
+   "attributes": [
+    {
+     "key": "stepFreeBuildingAccess",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "accessibleStall",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "grabBars",
+     "value": "unknown",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "transferSpace",
+     "value": "unknown",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "low",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "accessibleSink",
+     "value": "unknown",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "low",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "automaticDoor",
+     "value": "no",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "changingTable",
+     "value": "unknown",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "low",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "elevatorAccess",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "id": "cmtm68wmf0024yqwgrzeyyyzi",
+   "buildingId": "cmtm68wlc0022yqwgr6minpx1",
+   "buildingName": "UBC Life Building",
+   "buildingCode": "LIFE",
+   "name": "Main floor all-gender",
+   "floor": "1",
+   "directions": "Come in from the Life Building / Nest connector and stay on the main floor. Door is past the lounge seating.",
+   "genderType": "all_gender",
+   "hours": null,
+   "latitude": 49.267416,
+   "longitude": -123.249898,
+   "voteCount": 0,
+   "bayesianScore": null,
+   "rankLetter": null,
+   "confidence": "none",
+   "attributes": [
+    {
+     "key": "stepFreeBuildingAccess",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "accessibleStall",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "grabBars",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "transferSpace",
+     "value": "unknown",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "automaticDoor",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "changingTable",
+     "value": "unknown",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "low",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "elevatorAccess",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "accessibleSink",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "id": "cmtm68yhr006uyqwg70lxnaox",
+   "buildingId": "cmtm68ygq006syqwg8qnrtpuj",
+   "buildingName": "Earth Sciences Building",
+   "buildingCode": "ESB",
+   "name": "ESB level 1",
+   "floor": "1",
+   "directions": "From Main Mall, enter the glass lobby and turn right before the lecture theatre.",
+   "genderType": "womens",
+   "hours": null,
+   "latitude": 49.26305,
+   "longitude": -123.252308,
+   "voteCount": 0,
+   "bayesianScore": null,
+   "rankLetter": null,
+   "confidence": "none",
+   "attributes": [
+    {
+     "key": "accessibleSink",
+     "value": "unknown",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "low",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "automaticDoor",
+     "value": "no",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "changingTable",
+     "value": "unknown",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "low",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "elevatorAccess",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "stepFreeBuildingAccess",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "accessibleStall",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "grabBars",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "transferSpace",
+     "value": "unknown",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "low",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "id": "cmtm68y2f005syqwguk9zyoro",
+   "buildingId": "cmtm68y1c005qyqwgm36tk3to",
+   "buildingName": "UBC Aquatic Centre",
+   "buildingCode": "AQUA",
+   "name": "Lobby change-room washroom",
+   "floor": "1",
+   "directions": "From the Thunderbird Boulevard entrance, the public washroom is in the lobby before the paid recreation gate.",
+   "genderType": "all_gender",
+   "hours": null,
+   "latitude": 49.267697,
+   "longitude": -123.248431,
+   "voteCount": 0,
+   "bayesianScore": null,
+   "rankLetter": null,
+   "confidence": "none",
+   "attributes": [
+    {
+     "key": "stepFreeBuildingAccess",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "accessibleStall",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "grabBars",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "transferSpace",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "accessibleSink",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "automaticDoor",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "changingTable",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    },
+    {
+     "key": "elevatorAccess",
+     "value": "yes",
+     "source": "Curated campus walkthrough, March 2026",
+     "confidence": "medium",
+     "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+    }
+   ]
+  }
+ ]
+}

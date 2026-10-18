@@ -34,14 +34,19 @@ The logic lives in [`packages/shared/src/ranking.ts`](packages/shared/src/rankin
 | Hosting | Vercel: static web app, plus the API as a serverless function on the same origin |
 | Testing | Vitest, Supertest |
 
+## iOS app
+
+A native SwiftUI app lives in [`apps/ios`](apps/ios). It uses the same API and the same map style. See [`apps/ios/README.md`](apps/ios/README.md) to run it in the simulator or on your iPhone.
+
 ## Repository layout
 
 ```
 apps/
   api/          Express API, Prisma schema, migrations, seed and import scripts
   web/          React + Vite frontend
+  ios/          Native iOS app (SwiftUI + MapLibre Native)
 packages/
-  shared/       Zod schemas, constants, and ranking logic
+  shared/       Zod schemas, constants, ranking logic, and the map style JSON
 api/
   index.ts      Vercel serverless entry that wraps the Express app
 vercel.json     Build command, output directory, and /api + SPA rewrites

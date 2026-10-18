@@ -1,0 +1,86 @@
+{
+ "id": "cmtm68vrx0002yqwg5pppe9y7",
+ "buildingId": "cmtm68vpb0000yqwgggu1lchy",
+ "buildingName": "Irving K. Barber Learning Centre",
+ "buildingCode": "IBLC",
+ "name": "Level 3 all-gender, near Dodson Room",
+ "floor": "3",
+ "directions": "From the main atrium stairs or elevator, turn left past the Dodson Room. Door is on the south wall.",
+ "genderType": "all_gender",
+ "hours": "Library hours",
+ "latitude": 49.267677,
+ "longitude": -123.252812,
+ "voteCount": 0,
+ "bayesianScore": null,
+ "rankLetter": null,
+ "confidence": "none",
+ "attributes": [
+  {
+   "key": "accessibleSink",
+   "value": "yes",
+   "source": "Curated campus walkthrough, March 2026",
+   "confidence": "medium",
+   "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+  },
+  {
+   "key": "accessibleStall",
+   "value": "yes",
+   "source": "Curated campus walkthrough, March 2026",
+   "confidence": "medium",
+   "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+  },
+  {
+   "key": "automaticDoor",
+   "value": "yes",
+   "source": "Curated campus walkthrough, March 2026",
+   "confidence": "medium",
+   "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+  },
+  {
+   "key": "changingTable",
+   "value": "no",
+   "source": "Curated campus walkthrough, March 2026",
+   "confidence": "medium",
+   "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+  },
+  {
+   "key": "elevatorAccess",
+   "value": "yes",
+   "source": "Curated campus walkthrough, March 2026",
+   "confidence": "medium",
+   "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+  },
+  {
+   "key": "grabBars",
+   "value": "yes",
+   "source": "Curated campus walkthrough, March 2026",
+   "confidence": "medium",
+   "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+  },
+  {
+   "key": "stepFreeBuildingAccess",
+   "value": "yes",
+   "source": "Curated campus walkthrough, March 2026",
+   "confidence": "medium",
+   "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+  },
+  {
+   "key": "transferSpace",
+   "value": "yes",
+   "source": "Curated campus walkthrough, March 2026",
+   "confidence": "medium",
+   "lastVerifiedAt": "2026-03-01T00:00:00.000Z"
+  }
+ ],
+ "buildingStepFreeAccess": "yes",
+ "buildingHours": "Building hours vary; library floors often open late during term.",
+ "lastVerifiedAt": "2026-03-01T00:00:00.000Z",
+ "attributeSource": "Curated campus walkthrough, March 2026",
+ "breakdown": {
+  "cleanliness": null,
+  "privacy": null,
+  "availability": null,
+  "overall": null
+ },
+ "viewerRating": null
+}
