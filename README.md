@@ -114,6 +114,8 @@ Run these from the repository root.
 | `npm run db:import` | Imports building footprints from UBC's open data |
 | `npm run db:seed` | Seeds curated washroom data |
 
+Tests that need a real database (parallel sign-ins, for example) are skipped unless `TEST_DATABASE_URL` points at a migrated Postgres. They create and delete their own rows, so use a local database, never production.
+
 There's an end-to-end spec in `apps/web/e2e`, but Playwright isn't a declared dependency yet. Install `@playwright/test` in the web workspace, then run `npx playwright test` from `apps/web`. It starts both dev servers if they aren't already running.
 
 ## Deployment
