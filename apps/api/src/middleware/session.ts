@@ -2,9 +2,12 @@ import type { PrismaClient } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
 import type { Env } from "../env.js";
 import { hashSecret } from "../auth/crypto.js";
+import { createRoleResolver } from "../auth/role.js";
 import { forbidden, unauthorized } from "../errors.js";
 
 export function sessionMiddleware(prisma: PrismaClient, env: Env) {
+  const roleFor = createRoleResolver(env);
+
   return async (request: Request, _response: Response, next: NextFunction) => {
     try {
       const token = request.cookies?.uam_session as string | undefined;
@@ -26,7 +29,9 @@ export function sessionMiddleware(prisma: PrismaClient, env: Env) {
       request.user = {
         id: session.user.id,
         displayName: session.user.displayName,
-        role: session.user.role,
+        // From ADMIN_EMAILS on every request, so taking someone off the list
+        // also ends the admin access of sessions they already have.
+        role: roleFor(session.user.email),
         emailDomain: session.user.emailDomain,
       };
       next();

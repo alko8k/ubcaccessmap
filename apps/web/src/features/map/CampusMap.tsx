@@ -4,6 +4,7 @@ import { UBC_CAMPUS, type BuildingSummary, type WashroomSummary } from "@ubc-acc
 import { RANK_COLORS, RANK_INK, UNRANKED_COLOR } from "../../lib/ranks.ts";
 import { NARROW_QUERY, prefersReducedMotion } from "../../lib/useMediaQuery.ts";
 import { MAP_HALO, campusStyle } from "./mapStyle.ts";
+import { spread } from "./spread.ts";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 type Props = {
@@ -595,7 +596,7 @@ export function CampusMap({
     const washroom = washrooms.find((item) => item.id === selectedWashroomId);
     if (washroom) {
       const siblings = washrooms.filter((item) => item.buildingId === washroom.buildingId);
-      center = spread(washroom, siblings);
+      center = spread(siblings).get(washroom.id)!;
       zoom = 17.5;
     } else {
       const building = buildings.find((item) => item.id === selectedBuildingId);
@@ -750,6 +751,7 @@ function updateSources(
     ? washrooms.filter((washroom) => washroom.buildingId === selectedBuildingId)
     : [];
 
+  const positions = spread(openWashrooms);
   washroomSource.setData({
     type: "FeatureCollection",
     features: openWashrooms.map((washroom) => ({
@@ -761,30 +763,8 @@ function updateSources(
       },
       geometry: {
         type: "Point",
-        coordinates: spread(washroom, openWashrooms),
+        coordinates: positions.get(washroom.id)!,
       },
     })),
   });
-}
-
-/**
- * Washrooms in one building often share a coordinate, so identical points are
- * fanned out around it. The offset is derived from the washroom's rank within
- * its own cluster rather than its index in the whole list, which previously
- * dragged later markers steadily off their real location.
- */
-function spread(washroom: WashroomSummary, all: WashroomSummary[]): [number, number] {
-  const key = (item: WashroomSummary) => `${item.longitude},${item.latitude}`;
-  const cluster = all.filter((item) => key(item) === key(washroom));
-  if (cluster.length < 2) {
-    return [washroom.longitude, washroom.latitude];
-  }
-
-  const position = cluster.findIndex((item) => item.id === washroom.id);
-  const angle = (position / cluster.length) * Math.PI * 2;
-  const radius = 0.00006;
-  return [
-    washroom.longitude + Math.cos(angle) * radius,
-    washroom.latitude + Math.sin(angle) * radius * 0.65,
-  ];
 }

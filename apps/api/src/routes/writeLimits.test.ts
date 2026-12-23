@@ -19,7 +19,7 @@ function setup(count: number) {
       session: {
         findUnique: vi.fn().mockResolvedValue({
           expiresAt: new Date(Date.now() + 60_000),
-          user: { id: "u1", displayName: "Test", role: "USER", emailDomain: "ubc.ca" },
+          user: { id: "u1", displayName: "Test", email: "test@ubc.ca", emailDomain: "ubc.ca" },
         }),
       },
       washroom: {

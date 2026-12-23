@@ -7,11 +7,12 @@ import { hashSecret } from "../auth/crypto.js";
 import { loadEnv } from "../env.js";
 
 const secret = "test-session-secret";
+const run = randomUUID();
 const env = loadEnv({
   NODE_ENV: "test",
   DATABASE_URL: "postgresql://test:test@localhost:5432/test",
   SESSION_SECRET: secret,
-  ADMIN_EMAILS: "one@ubc.ca,two@ubc.ca",
+  ADMIN_EMAILS: `admin@${run},two@${run}`,
 });
 
 const reported = {
@@ -25,13 +26,13 @@ const reported = {
 describe("admin endpoints", () => {
   // Anything but a session lookup throws, so a request that gets past the
   // guard can't pass for a refused one.
-  function appFor(role: "USER" | "ADMIN" | null) {
-    const user = { id: "u1", displayName: "Test", role, emailDomain: "ubc.ca" };
+  function appFor(name: "student" | "admin" | null) {
+    const user = { id: "u1", displayName: "Test", email: `${name}@${run}`, emailDomain: run };
     return createApp({
       prisma: {
         session: {
           findUnique: async () =>
-            role && { expiresAt: new Date(Date.now() + 60_000), user },
+            name && { expiresAt: new Date(Date.now() + 60_000), user },
         },
       } as never,
       email: { sendMagicLink: vi.fn() },
@@ -46,10 +47,10 @@ describe("admin endpoints", () => {
   ] as const;
 
   it.each(endpoints)("refuses %s %s to everyone but admins", async (method, path) => {
-    const send = (role: "USER" | null) =>
-      request(appFor(role))[method](path).set("Cookie", "uam_session=token").send({ name: "New" });
+    const send = (name: "student" | null) =>
+      request(appFor(name))[method](path).set("Cookie", "uam_session=token").send({ name: "New" });
     expect((await send(null)).status).toBe(401);
-    expect((await send("USER")).status).toBe(403);
+    expect((await send("student")).status).toBe(403);
   });
 
   it.each([
@@ -62,7 +63,7 @@ describe("admin endpoints", () => {
     ["a missing source", { facts: { ...reported, source: "  " } }],
     ["a fact that doesn't exist", { facts: { ...reported, values: { shower: "yes" } } }],
   ])("refuses %s", async (_name, body) => {
-    const response = await request(appFor("ADMIN"))
+    const response = await request(appFor("admin"))
       .patch("/api/admin/washrooms/w1")
       .set("Cookie", "uam_session=token")
       .send(body);
@@ -80,19 +81,17 @@ describe.skipIf(!databaseUrl)("moderation against Postgres", () => {
   const prisma = databaseUrl
     ? new PrismaClient({ datasourceUrl: databaseUrl })
     : (undefined as never);
-  const run = randomUUID();
   const sendNotification = vi.fn();
   const app = createApp({ prisma, email: { sendMagicLink: vi.fn(), sendNotification }, env });
   let washroomId: string;
   let adminId: string;
 
-  async function signIn(name: string, role: "USER" | "ADMIN") {
+  async function signIn(name: string) {
     const user = await prisma.user.create({
       data: {
         email: `${name}@${run}`,
         emailDomain: run,
         displayName: name,
-        role,
         sessions: {
           create: {
             tokenHash: hashSecret(`${name}-${run}`, secret),
@@ -119,8 +118,8 @@ describe.skipIf(!databaseUrl)("moderation against Postgres", () => {
 
   beforeEach(async () => {
     sendNotification.mockReset();
-    adminId = await signIn("admin", "ADMIN");
-    await signIn("student", "USER");
+    adminId = await signIn("admin");
+    await signIn("student");
     const building = await prisma.building.create({
       data: {
         sourceId: `test-${run}`,
@@ -240,23 +239,23 @@ describe.skipIf(!databaseUrl)("moderation against Postgres", () => {
   it("emails each admin about a new report, without saying who sent it", async () => {
     await sendReport().expect(201);
     expect(sendNotification.mock.calls.map(([message]) => message.to)).toEqual([
-      "one@ubc.ca",
-      "two@ubc.ca",
+      `admin@${run}`,
+      `two@${run}`,
     ]);
     const { subject, text } = sendNotification.mock.calls[0]![0];
     expect(subject).toBe("New report: Test Hall");
     expect(text).toContain("There are no grab bars.");
     expect(text).toContain(`${env.WEB_ORIGIN}/moderate`);
-    expect(text).not.toContain(run);
+    expect(text).not.toContain("student");
   });
 
   it("still saves the report when the email fails, and keeps addresses out of the log", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    sendNotification.mockRejectedValue(new Error("550 no such user one@ubc.ca"));
+    sendNotification.mockRejectedValue(new Error("550 no such user two@ubc.ca"));
     await sendReport().expect(201);
     expect(await prisma.report.count({ where: { washroomId } })).toBe(1);
     expect(log.mock.calls.flat().join()).toContain("550 no such user [address]");
-    expect(log.mock.calls.flat().join()).not.toContain("one@ubc.ca");
+    expect(log.mock.calls.flat().join()).not.toContain("two@ubc.ca");
     log.mockRestore();
   });
 });
