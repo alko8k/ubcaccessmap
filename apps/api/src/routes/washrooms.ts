@@ -1,9 +1,11 @@
 import { Router } from "express";
 import type { PrismaClient } from "@prisma/client";
 import { upsertRatingSchema } from "@ubc-access-map/shared";
+import type { Env } from "../env.js";
 import { badRequest, notFound } from "../errors.js";
 import { refreshWashroomRank } from "../lib/refreshRank.js";
 import { toWashroomDetail } from "../lib/serialize.js";
+import { createRateLimiter } from "../middleware/rateLimit.js";
 import { requireUser } from "../middleware/session.js";
 import { routeId } from "../lib/routeId.js";
 
@@ -13,8 +15,16 @@ const washroomInclude = {
   ratings: true,
 } as const;
 
-export function washroomRouter(prisma: PrismaClient) {
+export function washroomRouter(prisma: PrismaClient, env: Env) {
   const router = Router();
+  const ratingLimiter = createRateLimiter({
+    prisma,
+    secret: env.SESSION_SECRET,
+    name: "rating-user",
+    windowMs: 60 * 60 * 1000,
+    max: 60,
+    message: "You’ve saved a lot of votes in the past hour. Try again later.",
+  });
 
   router.get("/api/washrooms/:id", async (request, response, next) => {
     try {
@@ -49,6 +59,7 @@ export function washroomRouter(prisma: PrismaClient) {
         throw notFound("That washroom is not in the directory yet.");
       }
 
+      await ratingLimiter(request.user!.id);
       await prisma.rating.upsert({
         where: {
           userId_washroomId: {

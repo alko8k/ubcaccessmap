@@ -1,12 +1,22 @@
 import { Router } from "express";
 import type { PrismaClient } from "@prisma/client";
 import { createReportSchema, updateReportSchema } from "@ubc-access-map/shared";
+import type { Env } from "../env.js";
 import { badRequest, notFound } from "../errors.js";
+import { createRateLimiter } from "../middleware/rateLimit.js";
 import { requireAdmin, requireUser } from "../middleware/session.js";
 import { routeId } from "../lib/routeId.js";
 
-export function reportRouter(prisma: PrismaClient) {
+export function reportRouter(prisma: PrismaClient, env: Env) {
   const router = Router();
+  const reportLimiter = createRateLimiter({
+    prisma,
+    secret: env.SESSION_SECRET,
+    name: "report-user",
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+    message: "You can send up to 10 reports an hour. Try again later.",
+  });
 
   router.post("/api/washrooms/:id/reports", requireUser, async (request, response, next) => {
     try {
@@ -22,6 +32,7 @@ export function reportRouter(prisma: PrismaClient) {
         throw notFound("That washroom is not in the directory yet.");
       }
 
+      await reportLimiter(request.user!.id);
       const report = await prisma.report.create({
         data: {
           washroomId: washroom.id,
