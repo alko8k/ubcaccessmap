@@ -114,6 +114,8 @@ Run these from the repository root.
 | `npm run db:import` | Imports building footprints from UBC's open data |
 | `npm run db:seed` | Seeds curated washroom data |
 
+The rate limiter's concurrency tests need a real Postgres and are skipped without one. Point `TEST_DATABASE_URL` at a migrated, disposable database to run them: `TEST_DATABASE_URL=postgresql://... npm test --workspace=api`.
+
 There's an end-to-end spec in `apps/web/e2e`, but Playwright isn't a declared dependency yet. Install `@playwright/test` in the web workspace, then run `npx playwright test` from `apps/web`. It starts both dev servers if they aren't already running.
 
 ## Deployment
