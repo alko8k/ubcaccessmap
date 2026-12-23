@@ -1,14 +1,17 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Check, Shuffle, X } from "lucide-react";
 import {
+  BODIES,
   BOTTOMS,
   CLOTH_COLORS,
+  FACES,
   HAIR_COLORS,
   HAIR_STYLES,
   HEADWEAR,
   MOVES,
   randomAvatar,
   SKINS,
+  TOP_STYLES,
   type Avatar,
 } from "./avatar.ts";
 
@@ -19,6 +22,9 @@ const COLOR_NAMES: Record<string, string> = {
 };
 
 const LABELS: Record<string, string> = {
+  a: "Body A", b: "Body B",
+  "1": "Face 1", "2": "Face 2", "3": "Face 3", "4": "Face 4",
+  tee: "T-shirt", sweater: "Sweater", jacket: "Jacket",
   short: "Short", long: "Long", bun: "Bun", curly: "Curly", none: "None",
   cap: "Cap", toque: "Toque", hijab: "Hijab",
   pants: "Pants", shorts: "Shorts", skirt: "Skirt",
@@ -34,7 +40,7 @@ export function CharacterCreator({ avatar, onChange, onClose }: Props) {
 
   const set = (change: Partial<Avatar>) => onChange({ ...avatar, ...change });
 
-  function choice<K extends "hair" | "headwear" | "bottoms" | "moves">(key: K, title: string, options: readonly Avatar[K][]) {
+  function choice<K extends "body" | "face" | "hair" | "headwear" | "topStyle" | "bottoms" | "moves">(key: K, title: string, options: readonly Avatar[K][]) {
     return (
       <fieldset className="c3-field">
         <legend>{title}</legend>
@@ -118,9 +124,16 @@ export function CharacterCreator({ avatar, onChange, onClose }: Props) {
       <div className="creator-body">
         {group("Getting around", choice("moves", "I use", MOVES))}
         {group(
+          "Person",
+          <>
+            {choice("body", "Body", BODIES)}
+            {choice("face", "Face", FACES)}
+            {swatches("skin", "Skin", SKINS)}
+          </>,
+        )}
+        {group(
           "Head",
           <>
-            {swatches("skin", "Skin", SKINS)}
             {choice("headwear", "Headwear", HEADWEAR)}
             {avatar.headwear !== "none" && swatches("headwearColor", "Headwear colour", CLOTH_COLORS)}
             {avatar.headwear !== "hijab" && choice("hair", "Hair", HAIR_STYLES)}
@@ -131,7 +144,8 @@ export function CharacterCreator({ avatar, onChange, onClose }: Props) {
         {group(
           "Clothes",
           <>
-            {swatches("top", "Top", CLOTH_COLORS)}
+            {choice("topStyle", "Top", TOP_STYLES)}
+            {swatches("top", "Top colour", CLOTH_COLORS)}
             {choice("bottoms", "Bottoms", BOTTOMS)}
             {swatches("bottomsColor", "Bottoms colour", CLOTH_COLORS)}
           </>,

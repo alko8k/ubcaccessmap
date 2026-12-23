@@ -10,6 +10,11 @@ describe("cleanAvatar", () => {
       moves: "wheelchair",
     });
   });
+
+  it("keeps a character saved before body, face and top style existed", () => {
+    const { body, face, topStyle, ...old } = { ...DEFAULT_AVATAR, hair: "curly", headwear: "hijab", top: "#2f9e63" };
+    expect(cleanAvatar(old)).toEqual({ ...old, body, face, topStyle });
+  });
 });
 
 describe("randomAvatar", () => {
