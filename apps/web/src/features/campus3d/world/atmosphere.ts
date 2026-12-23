@@ -360,8 +360,8 @@ export function makeAtmosphere(scene: THREE.Scene, { touch, still, skyline, rend
         sunlight.intensity = 0.42 * smooth(-3.5, -9, now.altitude) * mix(1, 0.3, now.cloud);
       }
       ambient.color.copy(horizon).lerp(scratch.copy(SUNLIGHT), day * 0.5);
-      ambient.intensity = mix(1.3, 0.55 + now.cloud * 0.2, day);
-      scene.environmentIntensity = mix(2.6, mix(1.15, 1.05, now.cloud), day);
+      ambient.intensity = mix(1.3, 0.55 + now.cloud * 0.55, day);
+      scene.environmentIntensity = mix(2.6, mix(1.15, 1.6, now.cloud), day);
 
       sinceBake += dt;
       const look = [now.cloud, now.fog, now.cover, day, gold].map((value) => Math.round(value * 25)).join() + Math.round(now.azimuth / 6);

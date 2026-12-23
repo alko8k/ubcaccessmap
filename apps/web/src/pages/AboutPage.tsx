@@ -46,6 +46,9 @@ export function AboutPage() {
         <a href="https://github.com/UBCGeodata/ubc-geospatial-opendata">UBC Geodata</a>, and the
         mountains from <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>. Live
         weather comes from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).
+        The person is built from <a href="http://www.makehumancommunity.org/">MakeHuman</a> assets
+        (CC0). The walking and running data used in this project was obtained from mocap.cs.cmu.edu.
+        The database was created with funding from NSF EIA-0196217.
       </p>
       <p>
         Building colours and windows are matched to photos by eye, so details differ from the real
