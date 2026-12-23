@@ -20,7 +20,8 @@ function attributeMap(washroom: WashroomWithRelations) {
     value: attribute.value,
     source: attribute.source,
     confidence: attribute.confidence,
-    lastVerifiedAt: attribute.lastVerifiedAt.toISOString(),
+    lastVerifiedAt: attribute.lastVerifiedAt?.toISOString() ?? null,
+    reportedAt: attribute.reportedAt?.toISOString() ?? null,
   }));
 }
 
@@ -47,6 +48,25 @@ export function toWashroomSummary(washroom: WashroomWithRelations): WashroomSumm
   };
 }
 
+/**
+ * The one source and date that stand for the whole washroom.
+ *
+ * Unverified facts win over verified ones, so a washroom is only described as
+ * verified when every fact is. Otherwise one checked fact would vouch for the
+ * rest. Each attribute still carries its own dates.
+ */
+function summaryProvenance(attributes: WashroomWithRelations["attributes"]) {
+  const time = (date: Date | null) => date?.getTime() ?? 0;
+  return attributes
+    .slice()
+    .sort(
+      (left, right) =>
+        Number(left.lastVerifiedAt !== null) - Number(right.lastVerifiedAt !== null) ||
+        time(right.lastVerifiedAt ?? right.reportedAt) -
+          time(left.lastVerifiedAt ?? left.reportedAt),
+    )[0];
+}
+
 export function toWashroomDetail(
   washroom: WashroomWithRelations,
   viewerUserId?: string,
@@ -54,16 +74,15 @@ export function toWashroomDetail(
   const summary = toWashroomSummary(washroom);
   const rank = aggregateScores(washroom.ratings);
   const viewer = washroom.ratings.find((rating) => rating.userId === viewerUserId);
-  const newestAttribute = washroom.attributes
-    .slice()
-    .sort((left, right) => right.lastVerifiedAt.getTime() - left.lastVerifiedAt.getTime())[0];
+  const provenance = summaryProvenance(washroom.attributes);
 
   return {
     ...summary,
     buildingStepFreeAccess: washroom.building.stepFreeAccess,
     buildingHours: washroom.building.hours,
-    lastVerifiedAt: newestAttribute?.lastVerifiedAt.toISOString() ?? null,
-    attributeSource: newestAttribute?.source ?? null,
+    lastVerifiedAt: provenance?.lastVerifiedAt?.toISOString() ?? null,
+    reportedAt: provenance?.reportedAt?.toISOString() ?? null,
+    attributeSource: provenance?.source ?? null,
     breakdown: rank.breakdown,
     viewerRating: viewer
       ? {
