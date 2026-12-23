@@ -35,11 +35,11 @@ export function createApp(deps: AppDeps) {
   app.use(sessionMiddleware(deps.prisma, deps.env));
 
   app.use(healthRouter(deps.prisma));
+  app.use(cronRouter(deps.prisma, deps.env));
   app.use(authRouter(deps));
   app.use(mapRouter(deps.prisma));
   app.use(washroomRouter(deps.prisma));
   app.use(reportRouter(deps.prisma));
-  app.use(cronRouter(deps.prisma, deps.env));
 
   app.use(errorHandler);
   return app;
