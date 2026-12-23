@@ -44,4 +44,4 @@ export function inside(x: number, z: number, ring: Point[]) {
 }
 
 /** Where players start: Main Mall, looking north with the clock tower on the right. */
-export const START = { x: -200, z: -12, heading: -2.83 };
+export const START = { x: -203, z: -14, heading: -2.83 };

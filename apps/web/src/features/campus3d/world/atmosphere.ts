@@ -232,7 +232,7 @@ export function makeAtmosphere(scene: THREE.Scene, { touch, still, skyline, rend
   backdrop.add(stars);
 
   /* Light */
-  const ambient = new THREE.HemisphereLight("#ffffff", "#4a4a3c", 0.3);
+  const ambient = new THREE.HemisphereLight("#ffffff", "#a39f90", 0.3);
   const sunlight = new THREE.DirectionalLight("#ffffff", 2.5);
   const reach = touch ? 55 : 85;
   const texels = touch ? 1024 : 4096;
