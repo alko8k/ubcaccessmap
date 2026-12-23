@@ -70,6 +70,7 @@ export function createLazyEmailAdapter(env: Env): EmailAdapter {
 
   return {
     sendMagicLink: (message) => resolve().sendMagicLink(message),
+    sendNotification: async (message) => resolve().sendNotification?.(message),
     getLatestMagicLink: (to) => resolve().getLatestMagicLink?.(to),
   };
 }

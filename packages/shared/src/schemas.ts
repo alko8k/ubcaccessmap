@@ -179,3 +179,63 @@ export const updateReportSchema = z.object({
   status: z.enum(["reviewed", "dismissed"]),
   reviewerNote: z.string().trim().max(400).optional(),
 });
+
+/** A calendar date, "2026-09-14", that isn't in the future. */
+const pastDateSchema = z.iso
+  .date()
+  .refine((date) => date <= new Date().toISOString().slice(0, 10), "Use a date that isn’t in the future.");
+
+/**
+ * New values for some facts, and the one source they all came from.
+ *
+ * "verified" means somebody checked on site; "reported" means nobody has. The
+ * rules below stop a fact from looking more certain than its source.
+ */
+export const factUpdateSchema = z
+  .object({
+    values: z
+      .partialRecord(accessibilityKeySchema, factStateSchema)
+      .refine((values) => Object.keys(values).length > 0, "Choose at least one fact."),
+    source: z.string().trim().min(3).max(200),
+    basis: z.enum(["verified", "reported"]),
+    date: pastDateSchema,
+    confidence: z.enum(["low", "medium", "high"]),
+  })
+  .refine((facts) => facts.basis === "reported" || !Object.values(facts.values).includes("unknown"), {
+    path: ["values"],
+    message: "An unknown fact can’t be verified. Record it as reported.",
+  })
+  .refine((facts) => facts.basis === "verified" || facts.confidence !== "high", {
+    path: ["confidence"],
+    message: "A fact nobody has checked can’t be high confidence.",
+  });
+
+export type FactUpdateInput = z.infer<typeof factUpdateSchema>;
+
+export const washroomNameSchema = z.string().trim().min(2).max(120);
+export const washroomFloorSchema = z.string().trim().min(1).max(20);
+export const washroomDirectionsSchema = z.string().trim().max(800);
+/** An empty string clears the hours. */
+export const washroomHoursSchema = z
+  .string()
+  .trim()
+  .max(120)
+  .transform((hours) => hours || null);
+
+/** An admin's correction. Fields left out are left alone. */
+export const editWashroomSchema = z
+  .strictObject({
+    name: washroomNameSchema.optional(),
+    floor: washroomFloorSchema.optional(),
+    directions: washroomDirectionsSchema.optional(),
+    hours: washroomHoursSchema.optional(),
+    facts: factUpdateSchema.optional(),
+    /** The report this answers, which is marked reviewed with the edit. */
+    reportId: z.string().optional(),
+  })
+  .refine(
+    ({ reportId: _reportId, ...changes }) => Object.values(changes).some((value) => value !== undefined),
+    "Change at least one thing.",
+  );
+
+export type EditWashroomInput = z.input<typeof editWashroomSchema>;

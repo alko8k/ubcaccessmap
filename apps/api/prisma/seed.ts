@@ -877,7 +877,28 @@ async function seed() {
           data: { ...shared, sourceId: building.sourceId },
         });
 
+    /*
+     * Leave washrooms an admin has corrected alone. Reseeding would undo the
+     * correction, or duplicate the washroom if the correction renamed it, so
+     * names from before a rename count too.
+     */
+    const edits = await prisma.washroomEdit.findMany({
+      where: { washroom: { buildingId: saved.id } },
+      select: { changes: true, washroom: { select: { name: true } } },
+    });
+    const corrected = new Set(
+      edits.flatMap(({ changes, washroom }) => [
+        washroom.name,
+        (changes as { name?: { from: string } }).name?.from,
+      ]),
+    );
+
     for (const washroom of building.washrooms) {
+      if (corrected.has(washroom.name)) {
+        console.log(`Kept admin corrections to ${building.code}: ${washroom.name}`);
+        continue;
+      }
+
       const existing = await prisma.washroom.findFirst({
         where: { buildingId: saved.id, name: washroom.name },
       });

@@ -3,24 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, Clock, Flag, Layers, ShieldCheck, Users, X } from "lucide-react";
 import { RATING_TAGS, type UpsertRatingInput } from "@ubc-access-map/shared";
 import { createReport, fetchWashroom, upsertRating } from "../../api/client.ts";
+import { factNames, factSources } from "../../lib/facts.ts";
 import { factLabel, genderLabel, tagLabel } from "../../lib/filters.ts";
 import { useAuth } from "../../lib/auth.tsx";
 import { prefersReducedMotion } from "../../lib/useMediaQuery.ts";
-import { verificationLabel } from "../../lib/provenance.ts";
 import { usePanel } from "../../lib/usePanel.ts";
 import { FactIcon } from "./FactIcon.tsx";
 import { RatingControl } from "./RatingControl.tsx";
-
-const attributeLabels: Record<string, string> = {
-  stepFreeBuildingAccess: "Step-free building access",
-  accessibleStall: "Accessible stall",
-  grabBars: "Grab bars",
-  transferSpace: "Transfer space",
-  accessibleSink: "Accessible sink",
-  automaticDoor: "Automatic / power door",
-  changingTable: "Changing table",
-  elevatorAccess: "Elevator to this floor",
-};
 
 const ratingFields = [
   { key: "cleanliness", label: "Cleanliness" },
@@ -77,6 +66,7 @@ export function DetailPanel({ washroomId, onClose, onDismiss, onNeedAuth }: Prop
   });
 
   const washroom = detailQuery.data;
+  const sources = factSources(washroom?.attributes ?? []);
 
   return (
     <section className="panel" aria-labelledby="washroom-heading" tabIndex={-1} ref={panelRef}>
@@ -198,7 +188,7 @@ export function DetailPanel({ washroomId, onClose, onDismiss, onNeedAuth }: Prop
                 {washroom.attributes.map((attribute) => (
                   <li key={attribute.key} data-state={attribute.value}>
                     <span className="fact-name">
-                      {attributeLabels[attribute.key] ?? attribute.key}
+                      {factNames[attribute.key] ?? attribute.key}
                     </span>
                     <span className="fact-state">
                       <FactIcon value={attribute.value} />
@@ -207,10 +197,23 @@ export function DetailPanel({ washroomId, onClose, onDismiss, onNeedAuth }: Prop
                   </li>
                 ))}
               </ul>
-              <p className="hint">
-                Source: {washroom.attributeSource ?? "not recorded"} · {verificationLabel(washroom)}.
-                Unknown means it hasn’t been confirmed yet.
-              </p>
+              <div className="hint fact-sources">
+                {sources.length <= 1 ? (
+                  <p>Source: {sources[0]?.label ?? "not recorded"}.</p>
+                ) : (
+                  <>
+                    <p>These facts come from different sources:</p>
+                    <ul>
+                      {sources.map(({ label, names }, index) => (
+                        <li key={label}>
+                          {index === sources.length - 1 ? "All other facts" : names.join(", ")}: {label}.
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <p>Unknown means it hasn’t been confirmed yet.</p>
+              </div>
             </section>
 
             <section className="panel-section" aria-labelledby="vote-heading">

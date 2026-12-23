@@ -13,22 +13,25 @@ type ResendOptions = {
  * filter is far more likely to trust than a personal Gmail address.
  */
 export function createResendEmailAdapter({ apiKey, from }: ResendOptions): EmailAdapter {
-  return {
-    async sendMagicLink(message: MagicLinkEmail) {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ from, to: [message.to], ...magicLinkMessage(message) }),
-        signal: AbortSignal.timeout(10_000),
-      });
+  async function send(to: string, content: { subject: string; text: string; html?: string }) {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from, to: [to], ...content }),
+      signal: AbortSignal.timeout(10_000),
+    });
 
-      if (!response.ok) {
-        throw new Error(`Resend refused the email (${response.status}): ${await reason(response)}`);
-      }
-    },
+    if (!response.ok) {
+      throw new Error(`Resend refused the email (${response.status}): ${await reason(response)}`);
+    }
+  }
+
+  return {
+    sendMagicLink: (message: MagicLinkEmail) => send(message.to, magicLinkMessage(message)),
+    sendNotification: ({ to, subject, text }) => send(to, { subject, text }),
   };
 }
 

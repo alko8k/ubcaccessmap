@@ -34,5 +34,8 @@ export function createSmtpEmailAdapter(options: SmtpOptions): EmailAdapter {
         ...magicLinkMessage(message),
       });
     },
+    async sendNotification({ to, subject, text }) {
+      await transporter.sendMail({ from: options.from, to, subject, text });
+    },
   };
 }
