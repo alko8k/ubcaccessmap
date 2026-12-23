@@ -61,42 +61,47 @@ export function authRouter(options: {
       }
 
       const tokenHash = hashSecret(parsed.data.token, options.env.SESSION_SECRET);
-      const record = await options.prisma.magicLinkToken.findUnique({
-        where: { tokenHash },
-      });
-
-      if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
-        throw unauthorized("That sign-in link has expired. Request a new one.");
-      }
-
-      const admins = adminEmails(options.env);
-      const user = await options.prisma.user.upsert({
-        where: { email: record.email },
-        update: {
-          lastLoginAt: new Date(),
-          role: admins.has(record.email) ? "ADMIN" : undefined,
-        },
-        create: {
-          email: record.email,
-          emailDomain: emailDomain(record.email),
-          displayName: displayNameFromEmail(record.email),
-          role: admins.has(record.email) ? "ADMIN" : "USER",
-          lastLoginAt: new Date(),
-        },
-      });
-
-      await options.prisma.magicLinkToken.update({
-        where: { id: record.id },
-        data: { usedAt: new Date() },
-      });
-
       const sessionToken = randomToken();
-      await options.prisma.session.create({
-        data: {
-          userId: user.id,
-          tokenHash: hashSecret(sessionToken, options.env.SESSION_SECRET),
-          expiresAt: new Date(Date.now() + SESSION_TTL_MS),
-        },
+      const admins = adminEmails(options.env);
+
+      // One transaction, so a failure after the link is used up rolls that
+      // back and the person can try the same link again.
+      const user = await options.prisma.$transaction(async (tx) => {
+        // Check and consume in one write: of several parallel requests with
+        // the same link, only one can match usedAt: null.
+        const now = new Date();
+        const { count } = await tx.magicLinkToken.updateMany({
+          where: { tokenHash, usedAt: null, expiresAt: { gt: now } },
+          data: { usedAt: now },
+        });
+        if (count !== 1) {
+          throw unauthorized("That sign-in link has expired. Request a new one.");
+        }
+
+        const { email } = await tx.magicLinkToken.findUniqueOrThrow({ where: { tokenHash } });
+        const signedIn = await tx.user.upsert({
+          where: { email },
+          update: {
+            lastLoginAt: now,
+            role: admins.has(email) ? "ADMIN" : undefined,
+          },
+          create: {
+            email,
+            emailDomain: emailDomain(email),
+            displayName: displayNameFromEmail(email),
+            role: admins.has(email) ? "ADMIN" : "USER",
+            lastLoginAt: now,
+          },
+        });
+
+        await tx.session.create({
+          data: {
+            userId: signedIn.id,
+            tokenHash: hashSecret(sessionToken, options.env.SESSION_SECRET),
+            expiresAt: new Date(now.getTime() + SESSION_TTL_MS),
+          },
+        });
+        return signedIn;
       });
 
       response.cookie("uam_session", sessionToken, {
