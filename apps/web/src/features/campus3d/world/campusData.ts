@@ -1,19 +1,28 @@
 import { makeCollider, type Collider } from "./collision.ts";
-import { inside, seeded, type Point } from "./math.ts";
+import { clamp, type Point } from "./math.ts";
 
-export type CampusBuilding = { n: string | null; h: number; o: Point[]; i?: Point[][]; c?: string; roof?: 1 };
+/** Part of a building under one roof: its height (or the plane a*x + b*z + c for a pitched roof), outline, and holes. */
+export type Section = [roof: number | [a: number, b: number, c: number], outline: Point[], ...holes: Point[][]];
+export type CampusBuilding = { n: string | null; h: number; o: Point[]; i?: Point[][]; c?: string; roof?: 1; s?: Section[] };
 export type CampusPath = { k: string; w: number; p: Point[]; n?: string; area?: 1 };
 export type CampusArea = { k: string; o: Point[] };
 /** Where to stand for a building: a mapped entrance, or the side nearest a path. */
 export type Door = { code: string; x: number; z: number; node: number; at: "main" | "entrance" | "side" };
-export type Tree = { x: number; z: number; size: number; wood: boolean };
+/** `height` and crown `radius` in metres; `size` scales the trunk players bump into. */
+export type Tree = { x: number; z: number; height: number; radius: number; conifer: boolean; size: number };
+export type PropKind = "bench" | "rack" | "lamp" | "bollard" | "hydrant" | "bin" | "fountain" | "flag" | "pole" | "goddess" | "cairn";
+export type Prop = [kind: PropKind, x: number, z: number, facing?: number];
 
 /** Shape of public/campus-data/campus.json. Metres; x is east, z is south. */
 type CampusFile = {
   buildings: CampusBuilding[];
   paths: CampusPath[];
   areas: CampusArea[];
-  trees: Point[];
+  trees: [x: number, z: number, height: number, radius: number, conifer: 0 | 1][];
+  shrubs: [x: number, z: number, height: number][];
+  props: Prop[];
+  /** Degrees the land rises above the horizon, every half degree clockwise from north, near to far. */
+  skyline: number[][];
   nodes: Point[];
   edges: [from: number, to: number, stairs: 0 | 1][];
   stepFree: number[];
@@ -27,26 +36,6 @@ export type Campus = Omit<CampusFile, "trees" | "edges" | "stepFree"> & {
   collider: Collider;
 };
 
-/** Mapped trees, plus a scatter inside mapped woodland. */
-function plantTrees(file: CampusFile, isBuilt: (x: number, z: number) => boolean) {
-  const spacing = 11;
-  const random = seeded(7);
-  const trees: Tree[] = file.trees.map(([x, z]) => ({ x, z, size: 0.8 + random() * 0.5, wood: false }));
-  for (const area of file.areas) {
-    if (area.k !== "wood") continue;
-    const xs = area.o.map((p) => p[0]);
-    const zs = area.o.map((p) => p[1]);
-    for (let x = Math.min(...xs); x < Math.max(...xs); x += spacing) {
-      for (let z = Math.min(...zs); z < Math.max(...zs); z += spacing) {
-        const tx = x + random() * spacing;
-        const tz = z + random() * spacing;
-        if (inside(tx, tz, area.o)) trees.push({ x: tx, z: tz, size: 0.9 + random() * 0.9, wood: true });
-      }
-    }
-  }
-  return trees.filter((tree) => !isBuilt(tree.x, tree.z));
-}
-
 export function buildCampus(file: CampusFile): Campus {
   const links: Campus["links"] = file.nodes.map(() => []);
   for (const [a, b, stairs] of file.edges) {
@@ -55,7 +44,9 @@ export function buildCampus(file: CampusFile): Campus {
     links[b].push([a, metres, stairs]);
   }
   const collider = makeCollider(file.buildings);
-  const trees = plantTrees(file, (x, z) => collider.buildingAt(x, z) !== null);
+  const trees = file.trees
+    .map(([x, z, height, radius, conifer]): Tree => ({ x, z, height, radius, conifer: conifer === 1, size: clamp(height / 11, 0.4, 1.7) }))
+    .filter((tree) => !collider.buildingAt(tree.x, tree.z));
   collider.addTrunks(trees);
   return { ...file, trees, links, stepFree: new Set(file.stepFree), collider };
 }

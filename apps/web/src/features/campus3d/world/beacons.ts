@@ -42,7 +42,7 @@ function nameplate(text: string) {
     g.textBaseline = "middle";
     g.fillText(text, width / 2, 48);
   });
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false }));
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
   return { sprite, ratio: width / 88 };
 }
 
@@ -74,13 +74,13 @@ export function makeBeacons(scene: THREE.Scene, still: boolean) {
     root.position.set(place.door.x, 0, place.door.z);
     const pole = new THREE.Mesh(post, postMaterial);
     pole.castShadow = true;
-    const halo = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: tint, transparent: true, depthWrite: false }));
+    const halo = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: tint, transparent: true, depthWrite: false, toneMapped: false }));
     halo.position.y = 0.05;
     const light = new THREE.Mesh(
       beam,
-      new THREE.MeshBasicMaterial({ color: tint, alphaMap: beamFade, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color: tint, alphaMap: beamFade, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }),
     );
-    const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: medalFor(place.rank), transparent: true, fog: false }));
+    const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: medalFor(place.rank), transparent: true, fog: false, toneMapped: false }));
     const name = nameplate(place.name.length > 44 ? place.door.code : place.name);
     // Over the beam, which would wash the letter out.
     badge.renderOrder = 5;

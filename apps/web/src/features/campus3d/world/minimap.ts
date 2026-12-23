@@ -3,7 +3,8 @@ import type { Campus } from "./campusData.ts";
 import type { Place } from "./engine.ts";
 import type { Point } from "./math.ts";
 import type { WalkRoute } from "./routes.ts";
-import { isRoad, wallColor } from "./scenery.ts";
+import { isRoad } from "./paths.ts";
+import { STYLES, styleOf } from "./styles.ts";
 
 const BOX = { x: -560, z: -530, width: 1240, height: 1300 };
 const SCALE = 1.15;
@@ -22,7 +23,7 @@ export function makeMinimap(canvas: HTMLCanvasElement, campus: Campus) {
   chart.height = BOX.height;
   const ink = chart.getContext("2d")!;
   ink.translate(-BOX.x, -BOX.z);
-  ink.fillStyle = "#a5dc72";
+  ink.fillStyle = "#b9c9a3";
   ink.fillRect(BOX.x, BOX.z, BOX.width, BOX.height);
   for (const [kind, fill] of [["wood", "#5fae5c"], ["plaza", "#fff2d6"], ["water", "#2aa9e0"]]) {
     ink.fillStyle = fill;
@@ -42,7 +43,7 @@ export function makeMinimap(canvas: HTMLCanvasElement, campus: Campus) {
   ink.strokeStyle = `${INK}88`;
   ink.lineWidth = 1.5;
   campus.buildings.forEach((building, index) => {
-    ink.fillStyle = wallColor(building, index);
+    ink.fillStyle = STYLES[styleOf(building, index)].wall;
     trace(ink, building.o);
     ink.closePath();
     ink.fill();
@@ -55,7 +56,7 @@ export function makeMinimap(canvas: HTMLCanvasElement, campus: Campus) {
   return (player: { x: number; z: number; heading: number }, yaw: number, places: Place[], route: WalkRoute | null) => {
     const turn = yaw - Math.PI;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = "#a5dc72";
+    g.fillStyle = "#b9c9a3";
     g.fillRect(0, 0, size, size);
     g.translate(half, half);
     g.rotate(turn);

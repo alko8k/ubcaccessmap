@@ -36,11 +36,21 @@ export function AboutPage() {
         OpenMapTiles, and OpenStreetMap contributors.
       </p>
       <p>
-        In the 3D campus, building shapes, paths, and trees come from{" "}
-        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL),
-        and live weather comes from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).
-        Building colours, windows, lamps, and mountains are decorative. Its routes avoid stairs
-        that are on OpenStreetMap, but they don’t account for slopes or anything unmapped.
+        In the 3D campus, building outlines, paths, and street furniture come from{" "}
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).
+        Roof and tree heights are measured from Natural Resources Canada’s 2016{" "}
+        <a href="https://registry.opendata.aws/canelevation-pointcloud/">CanElevation LiDAR</a>, which
+        contains information licensed under the{" "}
+        <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>.
+        Paving, planting, and tree species come from{" "}
+        <a href="https://github.com/UBCGeodata/ubc-geospatial-opendata">UBC Geodata</a>, and the
+        mountains from <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>. Live
+        weather comes from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).
+      </p>
+      <p>
+        Building colours and windows are matched to photos by eye, so details differ from the real
+        thing, and the ground is flat even where campus slopes. Routes avoid stairs that are on
+        OpenStreetMap, but they don’t account for slopes or anything unmapped.
       </p>
     </main>
   );

@@ -38,17 +38,20 @@ const EDGE = { west: -530, east: 655, north: -500, south: 740 };
 
 export function startCampus({ root, minimap, campus, avatar, touch, still, onNear, onAct, onMove, onStreet, onRoute }: Options) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
+  let sharpness = Math.min(devicePixelRatio, touch ? 1.5 : 2);
+  renderer.setPixelRatio(sharpness);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 0.92;
   const canvas = renderer.domElement;
   canvas.className = "c3-canvas";
   root.prepend(canvas);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, 1, 0.25, 2600);
-  const atmosphere = makeAtmosphere(scene, { touch, still });
-  const scenery = buildScenery(scene, campus, atmosphere);
+  const atmosphere = makeAtmosphere(scene, { touch, still, skyline: campus.skyline, renderer });
+  const scenery = buildScenery(scene, campus, atmosphere, { touch, still });
   const beacons = makeBeacons(scene, still);
   const drawMinimap = makeMinimap(minimap, campus);
   let person: Person = makePerson(avatar);
@@ -78,10 +81,10 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
   let mode = avatar.moves;
 
   /* Route */
-  const lineMaterials = [new THREE.MeshLambertMaterial({ color: "#ffffff" }), new THREE.MeshBasicMaterial({ color: "#1d4ed8" })];
+  const lineMaterials = [new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }), new THREE.MeshBasicMaterial({ color: "#1d4ed8", toneMapped: false })];
   const dots = new THREE.InstancedMesh(
     new THREE.CircleGeometry(0.3, 12).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: "#ffffff", depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: "#ffffff", depthWrite: false, toneMapped: false }),
     DOTS,
   );
   dots.renderOrder = -50;
@@ -244,6 +247,21 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
     else onRoute({ code: route.door.code, left });
   }
 
+  /** Draws fewer pixels when the device can't keep up, checking every 40 frames. */
+  let frames = 0;
+  let spent = 0;
+  function easeLoad(dt: number) {
+    spent += dt;
+    if (++frames < 40) return;
+    const average = spent / frames;
+    frames = spent = 0;
+    if (average > 1 / 34 && sharpness > 0.7) {
+      sharpness = Math.max(0.7, sharpness * 0.82);
+      renderer.setPixelRatio(sharpness);
+      resize();
+    }
+  }
+
   let frame = 0;
   let last = 0;
   const tick = (now: number) => {
@@ -254,8 +272,9 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
     movePlayer(dt);
     moveCamera(dt);
     const ahead = mirror ? 0 : (touch ? 60 : 95) * 0.6;
-    atmosphere.update(dt, time, camera.position, { x: player.x + Math.sin(view.yaw) * ahead, z: player.z + Math.cos(view.yaw) * ahead });
-    scenery.update();
+    atmosphere.update(dt, camera.position, { x: player.x + Math.sin(view.yaw) * ahead, z: player.z + Math.cos(view.yaw) * ahead });
+    const facing = { x: Math.sin(view.yaw), z: Math.cos(view.yaw) };
+    scenery.update(camera.position, facing, { x: player.x + facing.x * 8, z: player.z + facing.z * 8 }, time);
     const found = beacons.update(time, camera.position, player, atmosphere.darkness, REACH);
     if (found !== near) {
       near = found;
@@ -269,6 +288,7 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
     }
     drawMinimap(player, view.yaw, places, route);
     renderer.render(scene, camera);
+    easeLoad(dt);
   };
   frame = requestAnimationFrame(tick);
 
@@ -319,7 +339,7 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
         view.snap = true;
       },
       look: (yaw: number, pitch: number, distance: number) => Object.assign(view, { yaw, pitch, distance, snap: true }),
-      state: () => ({ x: player.x, y: player.y, z: player.z, yaw: view.yaw, dark: atmosphere.darkness, ...renderer.info.render }),
+      state: () => ({ x: player.x, y: player.y, z: player.z, yaw: view.yaw, dark: atmosphere.darkness, sharpness, ...renderer.info.render }),
     },
     dispose() {
       cancelAnimationFrame(frame);
@@ -337,6 +357,8 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
           one.dispose();
         }
       });
+      scenery.dispose();
+      atmosphere.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

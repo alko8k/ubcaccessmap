@@ -12,7 +12,7 @@ This is a student project. It is not affiliated with the University of British C
 
 - **Campus map.** Every student-accessible UBC Vancouver building is drawn from UBC's open building footprints. Buildings with washroom data carry a coloured rank badge and outline. Select a building to see its washrooms.
 - **Access facts.** Each washroom records step-free building access, accessible stall, grab bars, transfer space, accessible sink, automatic door, changing table, and elevator access. A fact is `yes`, `no`, or `unknown`, and stays `unknown` until someone confirms it.
-- **3D campus.** `/campus` is a walkable campus with your own character, live UBC weather and daylight, and a marker at every building with washrooms. Ranks, facts, and voting are the same as on the map.
+- **3D campus.** `/campus` is a walkable campus built from real outlines, a LiDAR scan, and tree surveys, with your own character, live UBC weather and daylight, and a marker at every building with washrooms. Ranks, facts, and voting are the same as on the map.
 - **Search and filters.** Search by building, and filter by access facts and by room type (men's, women's, all-gender, private).
 - **Community ranks.** Signed-in users rate cleanliness, privacy, availability, and overall experience. Ratings are combined into an S–D rank. Ranks never change the access facts.
 - **Reports and moderation.** Users can flag wrong or outdated information. Admins review reports at `/moderate`.
@@ -138,7 +138,7 @@ After changing the Prisma schema, apply migrations to production with `npm run d
 - **Buildings** come from [UBC Geodata's open building dataset](https://github.com/UBCGeodata/ubc-geospatial-opendata). Residences, UNA neighbourhoods, and non-UBC institutions are filtered out, so the map shows only buildings students can generally use.
 - **Washrooms and access facts** are curated by hand and kept in [`apps/api/prisma/seed.ts`](apps/api/prisma/seed.ts). A wrong `no` is as harmful as a wrong `yes`, so anything not confirmed stays `unknown`.
 - **Basemap:** © [OpenFreeMap](https://openfreemap.org), with data © OpenStreetMap contributors.
-- **3D campus shapes** are © OpenStreetMap contributors (ODbL), built into `apps/web/public/campus-data/campus.json` by [`apps/web/scripts/build-campus.py`](apps/web/scripts/build-campus.py). Washrooms are read live from the API.
+- **3D campus.** Outlines and paths are © OpenStreetMap contributors (ODbL). Roof and tree heights are from Natural Resources Canada's CanElevation LiDAR (Open Government Licence – Canada), and paving, planting, and tree species are from UBC Geodata. See [`apps/web/public/campus-data`](apps/web/public/campus-data/README.md) for sources and [`apps/web/scripts/campus-scan`](apps/web/scripts/campus-scan/README.md) to rebuild them. Washrooms are read live from the API.
 - **Weather** is from [Open-Meteo](https://open-meteo.com) (CC BY 4.0), fetched by `/api/weather` and cached for 10 minutes. It needs no key.
 
 Coverage is still growing. Signed-in users can add a missing washroom from its building's panel, or report a wrong one from the washroom's panel. Both go to an admin at `/moderate`, and an added washroom isn't public until it's approved. Approved ones are marked as community reports, not as verified.
