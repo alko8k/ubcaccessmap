@@ -16,8 +16,13 @@ export function authRouter(options: {
   env: Env;
 }) {
   const router = Router();
-  const emailLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 5 });
-  const ipLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20 });
+  const limiterDefaults = {
+    prisma: options.prisma,
+    secret: options.env.SESSION_SECRET,
+    windowMs: 15 * 60 * 1000,
+  };
+  const emailLimiter = createRateLimiter({ ...limiterDefaults, name: "link-email", max: 5 });
+  const ipLimiter = createRateLimiter({ ...limiterDefaults, name: "link-ip", max: 20 });
 
   router.post("/api/auth/request-link", async (request, response, next) => {
     try {
@@ -27,8 +32,8 @@ export function authRouter(options: {
       }
 
       const email = parsed.data.email;
-      ipLimiter(request.ip ?? "unknown");
-      emailLimiter(email);
+      await ipLimiter(request.ip ?? "unknown");
+      await emailLimiter(email);
 
       const token = randomToken();
       const tokenHash = hashSecret(token, options.env.SESSION_SECRET);

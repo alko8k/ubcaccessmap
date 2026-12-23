@@ -186,3 +186,11 @@ model DataImport {
   importedAt DateTime @default(now())
   featureCount Int
 }
+
+/// One fixed window per limiter and caller. See src/middleware/rateLimit.ts.
+model RateLimitBucket {
+  /// "<limiter name>:<HMAC of the email, IP, or user id>"
+  key     String   @id
+  count   Int
+  resetAt DateTime @db.Timestamptz(3)
+}

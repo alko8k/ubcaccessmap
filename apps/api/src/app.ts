@@ -36,8 +36,8 @@ export function createApp(deps: AppDeps) {
   app.use(healthRouter(deps.prisma));
   app.use(authRouter(deps));
   app.use(mapRouter(deps.prisma));
-  app.use(washroomRouter(deps.prisma));
-  app.use(reportRouter(deps.prisma));
+  app.use(washroomRouter(deps.prisma, deps.env));
+  app.use(reportRouter(deps.prisma, deps.env));
 
   app.use(errorHandler);
   return app;
