@@ -11,6 +11,7 @@ import { healthRouter } from "./routes/health.js";
 import { mapRouter } from "./routes/map.js";
 import { moderationRouter } from "./routes/moderation.js";
 import { reportRouter } from "./routes/reports.js";
+import { submissionRouter } from "./routes/submissions.js";
 import { washroomRouter } from "./routes/washrooms.js";
 
 export type AppDeps = {
@@ -39,6 +40,7 @@ export function createApp(deps: AppDeps) {
   app.use(mapRouter(deps.prisma));
   app.use(washroomRouter(deps.prisma, deps.env));
   app.use(reportRouter(deps.prisma, deps.env, deps.email));
+  app.use(submissionRouter(deps.prisma, deps.env, deps.email));
   app.use(moderationRouter(deps.prisma));
 
   app.use(errorHandler);

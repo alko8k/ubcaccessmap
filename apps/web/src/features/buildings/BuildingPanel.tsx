@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { ChevronRight, Clock, X } from "lucide-react";
+import { ChevronRight, Clock, Plus, X } from "lucide-react";
 import type { BuildingSummary, WashroomSummary } from "@ubc-access-map/shared";
 import { factLabel, genderLabel } from "../../lib/filters.ts";
 import { usePanel } from "../../lib/usePanel.ts";
@@ -10,6 +10,7 @@ type Props = {
   washrooms: WashroomSummary[];
   selectedWashroomId?: string;
   onSelectWashroom: (id: string) => void;
+  onAddWashroom: () => void;
   onClose: () => void;
 };
 
@@ -50,6 +51,7 @@ export function BuildingPanel({
   washrooms,
   selectedWashroomId,
   onSelectWashroom,
+  onAddWashroom,
   onClose,
 }: Props) {
   const panelRef = useRef<HTMLElement | null>(null);
@@ -137,6 +139,11 @@ export function BuildingPanel({
             ))}
           </>
         )}
+
+        <button type="button" className="btn btn--block add-washroom" onClick={onAddWashroom}>
+          <Plus aria-hidden="true" size={16} />
+          Add a missing washroom
+        </button>
       </div>
     </section>
   );

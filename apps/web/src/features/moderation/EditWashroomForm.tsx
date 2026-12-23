@@ -3,18 +3,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { EditWashroomInput, WashroomDetail } from "@ubc-access-map/shared";
 import { editWashroom, fetchWashroom } from "../../api/client.ts";
 import { factLabel } from "../../lib/filters.ts";
-import { FactFields, type FactValues } from "./FactFields.tsx";
-
-type Report = { id: string; washroomId: string; status: string; createdAt: string };
+import { FactFields, type FactValues } from "../washrooms/FactFields.tsx";
 
 type Props = {
-  report: Report;
+  washroomId: string;
+  /** The open report this answers, which saving marks reviewed. */
+  reportId?: string;
+  /** When the information came in, as the default date for reported facts. */
+  reportedOn: string;
   onSaved: () => void;
   onCancel: () => void;
 };
 
 export function EditWashroomForm(props: Props) {
-  const { washroomId } = props.report;
+  const { washroomId } = props;
   // Always refetched, so an edit never starts from values that have changed.
   const washroomQuery = useQuery({
     queryKey: ["washroom", washroomId, "edit"],
@@ -50,14 +52,14 @@ function defaultSource(basis: Basis, date: string) {
 }
 
 function LoadedForm({
-  report,
+  reportId,
+  reportedOn,
   washroom,
   onSaved,
   onCancel,
 }: Props & { washroom: WashroomDetail }) {
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement | null>(null);
-  const reportedOn = report.createdAt.slice(0, 10);
 
   const [name, setName] = useState(washroom.name);
   const [floor, setFloor] = useState(washroom.floor);
@@ -83,7 +85,7 @@ function LoadedForm({
   const changed = Object.keys(edit).length > 0;
 
   const save = useMutation({
-    mutationFn: () => editWashroom(washroom.id, { ...edit, reportId: report.id }),
+    mutationFn: () => editWashroom(washroom.id, { ...edit, reportId }),
     onSuccess: async () => {
       await Promise.all(
         [["washroom", washroom.id], ["map"], ["reports"]].map((queryKey) =>
@@ -242,7 +244,7 @@ function LoadedForm({
         <button type="submit" className="btn btn--primary" disabled={!changed || save.isPending}>
           {save.isPending
             ? "Saving…"
-            : report.status === "open"
+            : reportId
               ? "Save and mark reviewed"
               : "Save"}
         </button>

@@ -44,6 +44,9 @@ describe("admin endpoints", () => {
     ["get", "/api/admin/reports"],
     ["patch", "/api/admin/reports/r1"],
     ["patch", "/api/admin/washrooms/w1"],
+    ["get", "/api/admin/submissions"],
+    ["post", "/api/admin/submissions/s1/approve"],
+    ["post", "/api/admin/submissions/s1/reject"],
   ] as const;
 
   it.each(endpoints)("refuses %s %s to everyone but admins", async (method, path) => {
