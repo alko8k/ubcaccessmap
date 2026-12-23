@@ -7,6 +7,7 @@ import type { EmailAdapter } from "./email/adapter.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { sessionMiddleware } from "./middleware/session.js";
 import { authRouter } from "./routes/auth.js";
+import { cronRouter } from "./routes/cron.js";
 import { healthRouter } from "./routes/health.js";
 import { mapRouter } from "./routes/map.js";
 import { reportRouter } from "./routes/reports.js";
@@ -38,6 +39,7 @@ export function createApp(deps: AppDeps) {
   app.use(mapRouter(deps.prisma));
   app.use(washroomRouter(deps.prisma));
   app.use(reportRouter(deps.prisma));
+  app.use(cronRouter(deps.prisma, deps.env));
 
   app.use(errorHandler);
   return app;

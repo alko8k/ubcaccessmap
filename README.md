@@ -94,6 +94,7 @@ These are set in `apps/api/.env` locally and in the project settings on Vercel.
 | `WEB_ORIGIN` / `API_ORIGIN` | | Default to `http://localhost:5173` and `http://localhost:4000`. Set both to the deployed origin in production. |
 | `COOKIE_SECURE` | | `true` or `false`. If unset, the session cookie is secure in production and not in development. |
 | `ADMIN_EMAILS` | | Comma-separated emails that get admin access. |
+| `CRON_SECRET` | production | Random string of at least 16 letters and numbers. Vercel sends it to the daily cleanup job at `/api/cron/cleanup`, which refuses every request while it is unset. |
 | `RESEND_API_KEY` | production | Sends magic links through [Resend](https://resend.com). Use a key with sending access only. Sign-in won't work in production without this or SMTP. |
 | `EMAIL_FROM` | | Sender used with Resend. Defaults to `UBC Access Map <noreply@ubcaccessmap.xyz>`, and must be on a domain verified in Resend. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | | Alternative to Resend, ignored when `RESEND_API_KEY` is set. Defaults to Gmail SMTP on port 465. |
@@ -124,7 +125,8 @@ The app deploys to Vercel from `main`. `vercel.json` handles the setup:
 
 - builds `packages/shared` and the web app, and serves `apps/web/dist` as static files;
 - rewrites every `/api/*` path to the serverless function in `api/index.ts`, which runs the Express app;
-- rewrites everything else to `index.html` for client-side routing.
+- rewrites everything else to `index.html` for client-side routing;
+- runs `/api/cron/cleanup` once a day to delete expired sign-in links, sessions, and rate-limit counts.
 
 The web app and API share one origin, which is why the session cookie works with `sameSite: "lax"` and no proxy. Keep them on the same domain.
 
