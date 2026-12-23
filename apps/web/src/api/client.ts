@@ -1,4 +1,5 @@
 import type {
+  EditWashroomInput,
   MapPayload,
   SessionUser,
   UpsertRatingInput,
@@ -101,6 +102,13 @@ export function updateReport(id: string, status: "reviewed" | "dismissed", revie
   return api<{ id: string; status: string }>(`/api/admin/reports/${id}`, {
     method: "PATCH",
     body: JSON.stringify({ status, reviewerNote }),
+  });
+}
+
+export function editWashroom(id: string, input: EditWashroomInput) {
+  return api<{ id: string; changed: string[] }>(`/api/admin/washrooms/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
   });
 }
 

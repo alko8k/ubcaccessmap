@@ -1271,6 +1271,17 @@ textarea {
   font-weight: 500;
 }
 
+.fact-sources p {
+  margin: 0 0 0.35rem;
+}
+
+.fact-sources ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.35rem;
+  padding-left: 1.1rem;
+}
+
 .vote-form,
 .report-form {
   display: grid;
@@ -1600,6 +1611,39 @@ textarea {
   margin: 0.2rem 0 0.5rem;
   color: var(--ink-3);
   font-size: var(--fs-sm);
+}
+
+/* Editing or adding washroom data: moderation and the submission form. */
+.washroom-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.washroom-form fieldset {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.washroom-form legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 650;
+}
+
+.washroom-form .hint {
+  margin: 0;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 0.75rem;
+  align-items: end;
 }
 
 .badge {

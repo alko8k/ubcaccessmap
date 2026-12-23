@@ -84,6 +84,19 @@ describe("sending sign-in links through Resend", () => {
     expect(error.message).not.toContain(message.to);
   });
 
+  it("sends notifications as plain text, so what users write is never read as HTML", async () => {
+    const fetchMock = stubFetch(Response.json({ id: "email-id" }));
+
+    await createEmailAdapter(env).sendNotification!({ to: "a@ubc.ca", subject: "Hi", text: "<b>" });
+
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toEqual({
+      from: "UBC Access Map <noreply@ubcaccessmap.xyz>",
+      to: ["a@ubc.ca"],
+      subject: "Hi",
+      text: "<b>",
+    });
+  });
+
   it("still fails when the error body is not JSON", async () => {
     stubFetch(new Response("<html>Bad gateway</html>", { status: 502 }));
 

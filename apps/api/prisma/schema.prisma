@@ -64,6 +64,7 @@ model User {
   sessions    Session[]
   ratings     Rating[]
   reports     Report[]
+  washroomEdits WashroomEdit[]
 }
 
 model MagicLinkToken {
@@ -125,8 +126,25 @@ model Washroom {
   attributes    WashroomAttribute[]
   ratings       Rating[]
   reports       Report[]
+  edits         WashroomEdit[]
 
   @@index([buildingId])
+}
+
+/// An admin's correction. Written with the change itself, so it can't be missed.
+model WashroomEdit {
+  id         String   @id @default(cuid())
+  washroomId String
+  washroom   Washroom @relation(fields: [washroomId], references: [id], onDelete: Cascade)
+  editorId   String?
+  editor     User?    @relation(fields: [editorId], references: [id], onDelete: SetNull)
+  reportId   String?
+  report     Report?  @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  /// { "<field or fact key>": { "from": ..., "to": ... } }
+  changes    Json
+  createdAt  DateTime @default(now())
+
+  @@index([washroomId, createdAt])
 }
 
 model WashroomAttribute {
@@ -176,6 +194,7 @@ model Report {
   reviewerNote String?
   createdAt    DateTime     @default(now())
   reviewedAt   DateTime?
+  edits        WashroomEdit[]
 
   @@index([status, createdAt])
 }

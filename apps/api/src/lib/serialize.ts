@@ -15,7 +15,10 @@ type WashroomWithRelations = Prisma.WashroomGetPayload<{
 }>;
 
 function attributeMap(washroom: WashroomWithRelations) {
-  return washroom.attributes.map((attribute) => ({
+  // Postgres returns edited rows last, so put the facts back in a fixed order.
+  const position = ({ key }: { key: string }) => (ACCESSIBILITY_KEYS as readonly string[]).indexOf(key);
+  const ordered = washroom.attributes.slice().sort((left, right) => position(left) - position(right));
+  return ordered.map((attribute) => ({
     key: attribute.key as (typeof ACCESSIBILITY_KEYS)[number],
     value: attribute.value,
     source: attribute.source,

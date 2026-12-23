@@ -22,7 +22,9 @@ function setup(count: number) {
           user: { id: "u1", displayName: "Test", role: "USER", emailDomain: "ubc.ca" },
         }),
       },
-      washroom: { findUnique: vi.fn().mockResolvedValue({ id: "w1" }) },
+      washroom: {
+        findUnique: vi.fn().mockResolvedValue({ id: "w1", building: { name: "Test Hall" } }),
+      },
       rating: { upsert: upsertRating },
       report: { create: createReport },
     } as never,

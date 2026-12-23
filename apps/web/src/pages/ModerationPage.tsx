@@ -1,6 +1,8 @@
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchReports, updateReport } from "../api/client.ts";
 import { Link } from "react-router-dom";
+import { EditWashroomForm } from "../features/moderation/EditWashroomForm.tsx";
 import { useAuth } from "../lib/auth.tsx";
 import { useDocumentTitle } from "../lib/useDocumentTitle.ts";
 
@@ -14,18 +16,10 @@ const reportTypeLabels: Record<string, string> = {
 export function ModerationPage() {
   const { user } = useAuth();
   useDocumentTitle("Moderation");
-  const queryClient = useQueryClient();
   const reportsQuery = useQuery({
     queryKey: ["reports"],
     queryFn: fetchReports,
     enabled: user?.role === "ADMIN",
-  });
-  const moderate = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: "reviewed" | "dismissed" }) =>
-      updateReport(id, status),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["reports"] });
-    },
   });
 
   if (!user) {
@@ -59,38 +53,96 @@ export function ModerationPage() {
       )}
       <ul className="report-list">
         {reportsQuery.data?.reports.map((report) => (
-          <li key={report.id} className="card report-card">
-            <div className="report-head">
-              <strong>
-                {report.buildingName}: {report.washroomName}
-              </strong>
-              <span className={`badge badge--${report.status}`}>{report.status}</span>
-            </div>
-            <p className="report-type">{reportTypeLabels[report.type] ?? report.type}</p>
-            <p>{report.message}</p>
-            {report.status === "open" && (
-              <div className="dialog-actions">
-                <button
-                  type="button"
-                  className="btn btn--ghost"
-                  disabled={moderate.isPending}
-                  onClick={() => moderate.mutate({ id: report.id, status: "dismissed" })}
-                >
-                  Dismiss
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--primary"
-                  disabled={moderate.isPending}
-                  onClick={() => moderate.mutate({ id: report.id, status: "reviewed" })}
-                >
-                  Mark reviewed
-                </button>
-              </div>
-            )}
-          </li>
+          <ReportCard key={report.id} report={report} />
         ))}
       </ul>
     </main>
+  );
+}
+
+type Report = Awaited<ReturnType<typeof fetchReports>>["reports"][number];
+
+function ReportCard({ report }: { report: Report }) {
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const editButtonRef = useRef<HTMLButtonElement | null>(null);
+  const moderate = useMutation({
+    mutationFn: (status: "reviewed" | "dismissed") => updateReport(report.id, status),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["reports"] });
+    },
+  });
+
+  function closeForm() {
+    setEditing(false);
+    editButtonRef.current?.focus();
+  }
+
+  return (
+    <li className="card report-card">
+      <div className="report-head">
+        <strong>
+          {report.buildingName}: {report.washroomName}
+        </strong>
+        <span className={`badge badge--${report.status}`}>{report.status}</span>
+      </div>
+      <p className="report-type">{reportTypeLabels[report.type] ?? report.type}</p>
+      <p>{report.message}</p>
+      <div className="dialog-actions">
+        <button
+          type="button"
+          ref={editButtonRef}
+          className="btn"
+          aria-expanded={editing}
+          onClick={() => {
+            setSaved(false);
+            setEditing(!editing);
+          }}
+        >
+          Edit washroom
+        </button>
+        {report.status === "open" && !editing && (
+          <>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              disabled={moderate.isPending}
+              onClick={() => moderate.mutate("dismissed")}
+            >
+              Dismiss
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={moderate.isPending}
+              onClick={() => moderate.mutate("reviewed")}
+            >
+              Mark reviewed
+            </button>
+          </>
+        )}
+      </div>
+      {moderate.isError && (
+        <p role="alert" className="notice notice--error">
+          {moderate.error.message || "Couldn’t update that report. Try again."}
+        </p>
+      )}
+      {saved && (
+        <p role="status" className="notice notice--success">
+          Saved. The map shows the correction now.
+        </p>
+      )}
+      {editing && (
+        <EditWashroomForm
+          report={report}
+          onCancel={closeForm}
+          onSaved={() => {
+            closeForm();
+            setSaved(true);
+          }}
+        />
+      )}
+    </li>
   );
 }

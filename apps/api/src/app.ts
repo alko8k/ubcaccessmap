@@ -9,6 +9,7 @@ import { sessionMiddleware } from "./middleware/session.js";
 import { authRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
 import { mapRouter } from "./routes/map.js";
+import { moderationRouter } from "./routes/moderation.js";
 import { reportRouter } from "./routes/reports.js";
 import { washroomRouter } from "./routes/washrooms.js";
 
@@ -37,7 +38,8 @@ export function createApp(deps: AppDeps) {
   app.use(authRouter(deps));
   app.use(mapRouter(deps.prisma));
   app.use(washroomRouter(deps.prisma, deps.env));
-  app.use(reportRouter(deps.prisma, deps.env));
+  app.use(reportRouter(deps.prisma, deps.env, deps.email));
+  app.use(moderationRouter(deps.prisma));
 
   app.use(errorHandler);
   return app;
