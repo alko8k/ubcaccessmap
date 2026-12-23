@@ -28,7 +28,7 @@ The logic lives in [`packages/shared/src/ranking.ts`](packages/shared/src/rankin
 | Layer | Tools |
 |---|---|
 | Web | React 19, Vite, MapLibre GL over OpenFreeMap vector tiles, TanStack Query, React Router, Tailwind CSS |
-| API | Express 5, Prisma, Zod, Nodemailer |
+| API | Express 5, Prisma, Zod, Resend (or SMTP through Nodemailer) |
 | Database | PostgreSQL (Supabase in production, Docker locally) |
 | Shared | Zod schemas and ranking logic used by both sides |
 | Hosting | Vercel: static web app, plus the API as a serverless function on the same origin |
@@ -77,7 +77,7 @@ npm run dev
 
 Open <http://localhost:5173>. Vite proxies `/api` to the API.
 
-**Signing in locally:** without SMTP credentials, the API logs each magic link to its console instead of emailing it. Copy the link from the terminal.
+**Signing in locally:** without a Resend key or SMTP credentials, the API logs each magic link to its console instead of emailing it. Copy the link from the terminal.
 
 **Migrations against a shared database:** `npm run db:migrate` runs `prisma migrate dev`, which can offer to reset the database. Against Supabase or any database with real data, use `npm run db:migrate:deploy --workspace=api` instead.
 
@@ -94,7 +94,9 @@ These are set in `apps/api/.env` locally and in the project settings on Vercel.
 | `WEB_ORIGIN` / `API_ORIGIN` | | Default to `http://localhost:5173` and `http://localhost:4000`. Set both to the deployed origin in production. |
 | `COOKIE_SECURE` | | `true` or `false`. If unset, the session cookie is secure in production and not in development. |
 | `ADMIN_EMAILS` | | Comma-separated emails that get admin access. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | production | Used to send magic links. Defaults to Gmail SMTP on port 465. Sign-in won't work in production without these. |
+| `RESEND_API_KEY` | production | Sends magic links through [Resend](https://resend.com). Use a key with sending access only. Sign-in won't work in production without this or SMTP. |
+| `EMAIL_FROM` | | Sender used with Resend. Defaults to `UBC Access Map <noreply@ubcaccessmap.xyz>`, and must be on a domain verified in Resend. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | | Alternative to Resend, ignored when `RESEND_API_KEY` is set. Defaults to Gmail SMTP on port 465. |
 
 ## Scripts
 

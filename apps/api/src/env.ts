@@ -8,6 +8,8 @@ const envSchema = z.object({
   API_ORIGIN: z.string().url().default("http://localhost:4000"),
   SESSION_SECRET: z.string().min(16),
   ADMIN_EMAILS: z.string().default(""),
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().optional(),
   SMTP_HOST: z.string().default("smtp.gmail.com"),
   SMTP_PORT: z.coerce.number().default(465),
   SMTP_USER: z.string().optional(),
