@@ -1,0 +1,32 @@
+name: Uptime
+
+# Fails when the live site is down, so GitHub emails about it.
+on:
+  schedule:
+    # Off the hour: GitHub's queue is busiest at :00 and drops or delays runs.
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that the site and its database answer
+        env:
+          URL: https://www.ubcaccessmap.xyz/api/health/ready
+        run: |
+          for attempt in 1 2 3; do
+            rm -f body.json
+            code=$(curl -sS --max-time 20 -o body.json -w '%{http_code}' "$URL") || true
+            if [ "$code" = 200 ] && jq -e '.status == "ok"' body.json >/dev/null 2>&1; then
+              echo "Up (attempt $attempt)"
+              exit 0
+            fi
+            echo "Attempt $attempt: HTTP $code $(head -c 200 body.json 2>/dev/null)"
+            if [ "$attempt" -lt 3 ]; then sleep 20; fi
+          done
+          echo "::error::$URL is down"
+          exit 1

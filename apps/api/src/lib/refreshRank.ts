@@ -1,8 +1,23 @@
 import { aggregateScores } from "@ubc-access-map/shared";
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
-export async function refreshWashroomRank(prisma: PrismaClient, washroomId: string) {
-  const ratings = await prisma.rating.findMany({
+/**
+ * Recomputes the vote count, score and rank stored on a washroom.
+ *
+ * Call it after any change to a washroom's ratings, and only inside a
+ * transaction: the row lock makes concurrent refreshes take turns, so the last
+ * one to write has read every committed rating. Without it, a slow refresh
+ * could overwrite a newer rank with an older one.
+ */
+export async function refreshWashroomRank(tx: Prisma.TransactionClient, washroomId: string) {
+  const locked = await tx.$queryRaw<unknown[]>`
+    SELECT 1 FROM "Washroom" WHERE "id" = ${washroomId} FOR NO KEY UPDATE
+  `;
+  if (locked.length === 0) {
+    return null;
+  }
+
+  const ratings = await tx.rating.findMany({
     where: { washroomId },
     select: {
       cleanliness: true,
@@ -14,7 +29,7 @@ export async function refreshWashroomRank(prisma: PrismaClient, washroomId: stri
 
   const rank = aggregateScores(ratings);
 
-  return prisma.washroom.update({
+  return tx.washroom.update({
     where: { id: washroomId },
     data: {
       voteCount: rank.voteCount,
