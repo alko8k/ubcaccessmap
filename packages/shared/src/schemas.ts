@@ -70,7 +70,10 @@ export const accessibilityAttributeSchema = z.object({
   value: factStateSchema,
   source: z.string(),
   confidence: z.enum(["low", "medium", "high"]),
-  lastVerifiedAt: z.string(),
+  /** When someone checked the fact on site; null when nobody has. */
+  lastVerifiedAt: z.string().nullable(),
+  /** When an unverified fact was reported, if known. */
+  reportedAt: z.string().nullable(),
 });
 
 export const washroomSummarySchema = z.object({
@@ -129,6 +132,7 @@ export const washroomDetailSchema = washroomSummarySchema.extend({
   buildingStepFreeAccess: factStateSchema,
   buildingHours: z.string().nullable(),
   lastVerifiedAt: z.string().nullable(),
+  reportedAt: z.string().nullable(),
   attributeSource: z.string().nullable(),
   breakdown: ratingBreakdownSchema,
   viewerRating: z

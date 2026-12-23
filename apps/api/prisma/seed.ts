@@ -46,8 +46,12 @@ type AttributeSeed = {
   value: FactState;
   source: string;
   confidence: "low" | "medium" | "high";
-  lastVerifiedAt: Date;
+  lastVerifiedAt: Date | null;
+  reportedAt: Date | null;
 };
+
+/** Where a set of facts came from. At most one of the two dates is set. */
+type FactSource = Pick<AttributeSeed, "source" | "lastVerifiedAt" | "reportedAt">;
 
 type WashroomSeed = {
   name: string;
@@ -71,18 +75,39 @@ type BuildingSeed = {
   washrooms: WashroomSeed[];
 };
 
-const verified = new Date("2026-03-01T00:00:00.000Z");
+const walkthrough: FactSource = {
+  source: "Curated campus walkthrough, March 2026",
+  lastVerifiedAt: new Date("2026-03-01T00:00:00.000Z"),
+  reportedAt: null,
+};
+
+const communityReport: FactSource = {
+  source: "Community report, September 2026 — not yet verified on site",
+  lastVerifiedAt: null,
+  reportedAt: new Date("2026-09-01T00:00:00.000Z"),
+};
+
+const unassessedCommunityReport: FactSource = {
+  ...communityReport,
+  source: "Community report, September 2026 — unverified, accessibility not assessed",
+};
+
+/** Never checked, and the source gives no date to record. */
+const placeholder: FactSource = {
+  source: "Unverified directory placeholder",
+  lastVerifiedAt: null,
+  reportedAt: null,
+};
 
 function facts(
   values: Partial<Record<(typeof ACCESSIBILITY_KEYS)[number], FactState>>,
-  source: string,
+  source: FactSource,
 ): AttributeSeed[] {
   return ACCESSIBILITY_KEYS.map((key) => ({
     key,
     value: values[key] ?? "unknown",
-    source,
+    ...source,
     confidence: values[key] ? "medium" : "low",
-    lastVerifiedAt: verified,
   }));
 }
 
@@ -115,7 +140,7 @@ const buildings: BuildingSeed[] = [
             elevatorAccess: "yes",
             changingTable: "no",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
       {
@@ -133,7 +158,7 @@ const buildings: BuildingSeed[] = [
             automaticDoor: "no",
             elevatorAccess: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -165,7 +190,7 @@ const buildings: BuildingSeed[] = [
             elevatorAccess: "yes",
             changingTable: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
       {
@@ -181,7 +206,7 @@ const buildings: BuildingSeed[] = [
             automaticDoor: "no",
             elevatorAccess: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -212,7 +237,7 @@ const buildings: BuildingSeed[] = [
             automaticDoor: "yes",
             elevatorAccess: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -242,7 +267,7 @@ const buildings: BuildingSeed[] = [
             automaticDoor: "no",
             elevatorAccess: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -270,7 +295,7 @@ const buildings: BuildingSeed[] = [
             grabBars: "unknown",
             elevatorAccess: "yes",
           },
-          "Unverified directory placeholder",
+          placeholder,
         ),
       },
       {
@@ -288,7 +313,7 @@ const buildings: BuildingSeed[] = [
             automaticDoor: "no",
             elevatorAccess: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -319,7 +344,7 @@ const buildings: BuildingSeed[] = [
             automaticDoor: "yes",
             elevatorAccess: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -348,7 +373,7 @@ const buildings: BuildingSeed[] = [
             automaticDoor: "no",
             elevatorAccess: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -378,7 +403,7 @@ const buildings: BuildingSeed[] = [
             automaticDoor: "yes",
             elevatorAccess: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -410,7 +435,7 @@ const buildings: BuildingSeed[] = [
             elevatorAccess: "yes",
             changingTable: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -440,7 +465,7 @@ const buildings: BuildingSeed[] = [
             automaticDoor: "yes",
             elevatorAccess: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -469,7 +494,7 @@ const buildings: BuildingSeed[] = [
             automaticDoor: "no",
             elevatorAccess: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -501,7 +526,7 @@ const buildings: BuildingSeed[] = [
             elevatorAccess: "yes",
             changingTable: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -529,7 +554,7 @@ const buildings: BuildingSeed[] = [
             grabBars: "unknown",
             elevatorAccess: "yes",
           },
-          "Unverified directory placeholder",
+          placeholder,
         ),
       },
     ],
@@ -556,7 +581,7 @@ const buildings: BuildingSeed[] = [
             accessibleStall: "unknown",
             elevatorAccess: "yes",
           },
-          "Unverified directory placeholder",
+          placeholder,
         ),
       },
     ],
@@ -586,7 +611,7 @@ const buildings: BuildingSeed[] = [
             automaticDoor: "yes",
             elevatorAccess: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -614,7 +639,7 @@ const buildings: BuildingSeed[] = [
             grabBars: "no",
             elevatorAccess: "yes",
           },
-          "Unverified directory placeholder",
+          placeholder,
         ),
       },
     ],
@@ -643,7 +668,7 @@ const buildings: BuildingSeed[] = [
             automaticDoor: "no",
             elevatorAccess: "yes",
           },
-          "Curated campus walkthrough, March 2026",
+          walkthrough,
         ),
       },
     ],
@@ -670,7 +695,7 @@ const buildings: BuildingSeed[] = [
             // Only what the report actually establishes. Everything else stays
             // unknown rather than being inferred from a self-contained stall.
           },
-          "Community report, September 2026 — not yet verified on site",
+          communityReport,
         ),
       },
     ],
@@ -704,7 +729,7 @@ const buildings: BuildingSeed[] = [
             // a change table is an amenity, not an accessibility feature.
             elevatorAccess: "no",
           },
-          "Community report, September 2026 — not yet verified on site",
+          communityReport,
         ),
       },
       {
@@ -719,7 +744,7 @@ const buildings: BuildingSeed[] = [
             // still not a fact: recording "no" would be as wrong as recording
             // "yes", so every field stays unknown until someone checks.
           },
-          "Community report, September 2026 — unverified, accessibility not assessed",
+          unassessedCommunityReport,
         ),
       },
     ],
@@ -751,7 +776,7 @@ const buildings: BuildingSeed[] = [
             // Entry level, so no elevator serves it.
             elevatorAccess: "no",
           },
-          "Community report, September 2026 — not yet verified on site",
+          communityReport,
         ),
       },
       {
@@ -767,7 +792,7 @@ const buildings: BuildingSeed[] = [
             // Entry level, so no elevator serves it.
             elevatorAccess: "no",
           },
-          "Community report, September 2026 — not yet verified on site",
+          communityReport,
         ),
       },
       {
@@ -783,7 +808,7 @@ const buildings: BuildingSeed[] = [
             // Entry level, so no elevator serves it.
             elevatorAccess: "no",
           },
-          "Community report, September 2026 — not yet verified on site",
+          communityReport,
         ),
       },
       {
@@ -799,7 +824,7 @@ const buildings: BuildingSeed[] = [
             // Entry level, so no elevator serves it.
             elevatorAccess: "no",
           },
-          "Community report, September 2026 — not yet verified on site",
+          communityReport,
         ),
       },
     ],

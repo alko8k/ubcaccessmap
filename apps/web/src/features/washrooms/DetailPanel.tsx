@@ -6,6 +6,7 @@ import { createReport, fetchWashroom, upsertRating } from "../../api/client.ts";
 import { factLabel, genderLabel, tagLabel } from "../../lib/filters.ts";
 import { useAuth } from "../../lib/auth.tsx";
 import { prefersReducedMotion } from "../../lib/useMediaQuery.ts";
+import { verificationLabel } from "../../lib/provenance.ts";
 import { usePanel } from "../../lib/usePanel.ts";
 import { FactIcon } from "./FactIcon.tsx";
 import { RatingControl } from "./RatingControl.tsx";
@@ -207,11 +208,8 @@ export function DetailPanel({ washroomId, onClose, onDismiss, onNeedAuth }: Prop
                 ))}
               </ul>
               <p className="hint">
-                Source: {washroom.attributeSource ?? "not recorded"}
-                {washroom.lastVerifiedAt
-                  ? ` · verified ${new Date(washroom.lastVerifiedAt).toLocaleDateString()}`
-                  : ""}
-                . Unknown means it hasn’t been confirmed yet.
+                Source: {washroom.attributeSource ?? "not recorded"} · {verificationLabel(washroom)}.
+                Unknown means it hasn’t been confirmed yet.
               </p>
             </section>
 

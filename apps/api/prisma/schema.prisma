@@ -137,7 +137,11 @@ model WashroomAttribute {
   value          FactState
   source         String
   confidence     Confidence
-  lastVerifiedAt DateTime
+  /// When someone checked this fact on site. Null means nobody has.
+  lastVerifiedAt DateTime?
+  /// When an unverified fact was reported. Null when it was verified, or when
+  /// the source gives no date.
+  reportedAt     DateTime?
   createdAt      DateTime          @default(now())
 
   @@unique([washroomId, key])
