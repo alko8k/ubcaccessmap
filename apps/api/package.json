@@ -24,7 +24,7 @@
     "@ubc-access-map/shared": "*",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
-    "dotenv": "^16.6.1",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "nodemailer": "^10.6.11",
     "zod": "^4.6.7"
