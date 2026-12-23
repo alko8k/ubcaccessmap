@@ -271,3 +271,20 @@ export const submissionSchema = z.object({
 });
 
 export type Submission = z.infer<typeof submissionSchema>;
+
+/** What the 3D campus needs to draw the sky. Refreshed about every 10 minutes. */
+export const campusWeatherSchema = z.object({
+  /** WMO weather interpretation code, e.g. 61 for light rain. */
+  code: z.number(),
+  temperatureC: z.number(),
+  /** Percent of the sky covered, 0 to 100. */
+  cloudCover: z.number(),
+  precipitationMm: z.number(),
+  snowDepthM: z.number(),
+  windKmh: z.number(),
+  /** Compass bearing the wind blows from, in degrees. */
+  windFromDeg: z.number(),
+  observedAt: z.string(),
+});
+
+export type CampusWeather = z.infer<typeof campusWeatherSchema>;

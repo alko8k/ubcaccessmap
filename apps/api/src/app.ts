@@ -14,6 +14,7 @@ import { moderationRouter } from "./routes/moderation.js";
 import { reportRouter } from "./routes/reports.js";
 import { submissionRouter } from "./routes/submissions.js";
 import { washroomRouter } from "./routes/washrooms.js";
+import { weatherRouter } from "./routes/weather.js";
 
 export type AppDeps = {
   prisma: PrismaClient;
@@ -38,6 +39,7 @@ export function createApp(deps: AppDeps) {
 
   app.use(healthRouter(deps.prisma));
   app.use(cronRouter(deps.prisma, deps.env));
+  app.use(weatherRouter());
   app.use(authRouter(deps));
   app.use(mapRouter(deps.prisma));
   app.use(washroomRouter(deps.prisma, deps.env));

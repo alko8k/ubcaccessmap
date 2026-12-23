@@ -514,6 +514,7 @@ textarea {
   font-size: var(--fs-sm);
   font-weight: 550;
   text-decoration: none;
+  white-space: nowrap;
   transition: background-color 160ms var(--ease), color 160ms var(--ease);
 }
 
@@ -528,6 +529,7 @@ textarea {
 }
 
 .topbar nav .btn {
+  white-space: nowrap;
   margin-left: 0.35rem;
 }
 

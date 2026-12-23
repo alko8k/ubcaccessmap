@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { ChevronDown, LogOut, MapPin } from "lucide-react";
 import { useAuth } from "./lib/auth.tsx";
@@ -6,6 +6,11 @@ import { AboutPage } from "./pages/AboutPage.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { ModerationPage } from "./pages/ModerationPage.tsx";
 import { VerifyPage } from "./features/auth/VerifyPage.tsx";
+
+// Loaded on demand: the 3D engine is bigger than the rest of the app.
+const CampusPage = lazy(() =>
+  import("./features/campus3d/CampusPage.tsx").then((module) => ({ default: module.CampusPage })),
+);
 
 function AccountMenu({ name, onSignOut }: { name: string; onSignOut: () => void }) {
   const menuRef = useRef<HTMLDetailsElement | null>(null);
@@ -38,8 +43,9 @@ function AccountMenu({ name, onSignOut }: { name: string; onSignOut: () => void 
 
 export default function App() {
   const { user, signOut } = useAuth();
-  // The map page is full-bleed; the map control already carries attribution.
-  const onMap = useLocation().pathname === "/";
+  // These pages are full-bleed and carry their own attribution.
+  const { pathname } = useLocation();
+  const fullBleed = pathname === "/" || pathname === "/campus";
 
   return (
     <div className="site">
@@ -51,6 +57,9 @@ export default function App() {
           UBC Access Map
         </Link>
         <nav aria-label="Primary">
+          <NavLink to="/campus" className="nav-link">
+            3D campus
+          </NavLink>
           <NavLink to="/about" className="nav-link">
             About
           </NavLink>
@@ -69,10 +78,13 @@ export default function App() {
         </nav>
       </header>
 
-      {onMap ? (
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-        </Routes>
+      {fullBleed ? (
+        <Suspense fallback={<p className="page" role="status">Loading the 3D campus…</p>}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/campus" element={<CampusPage />} />
+          </Routes>
+        </Suspense>
       ) : (
         <div className="page-scroll">
           <Routes>

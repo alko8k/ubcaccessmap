@@ -1,4 +1,5 @@
 import type {
+  CampusWeather,
   CreateSubmissionInput,
   EditWashroomInput,
   MapPayload,
@@ -38,6 +39,10 @@ async function api<T>(path: string, options?: RequestInit): Promise<T> {
 
 export function fetchMap(search: string) {
   return api<MapPayload>(`/api/map${search}`);
+}
+
+export function fetchWeather() {
+  return api<CampusWeather>("/api/weather");
 }
 
 export function searchCampus(q: string) {

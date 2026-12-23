@@ -35,6 +35,13 @@ export function AboutPage() {
         Building data © UBC Campus and Community Planning, PDDL 1.0. Map tiles © OpenFreeMap,
         OpenMapTiles, and OpenStreetMap contributors.
       </p>
+      <p>
+        In the 3D campus, building shapes, paths, and trees come from{" "}
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL),
+        and live weather comes from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).
+        Building colours, windows, lamps, and mountains are decorative. Its routes avoid stairs
+        that are on OpenStreetMap, but they don’t account for slopes or anything unmapped.
+      </p>
     </main>
   );
 }
