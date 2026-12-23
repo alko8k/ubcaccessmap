@@ -1,9 +1,10 @@
 import { Router } from "express";
 import type { PrismaClient } from "@prisma/client";
 import { requestMagicLinkSchema, verifyMagicLinkSchema } from "@ubc-access-map/shared";
-import { adminEmails, type Env } from "../env.js";
+import type { Env } from "../env.js";
 import type { EmailAdapter } from "../email/adapter.js";
 import { displayNameFromEmail, emailDomain, hashSecret, randomToken } from "../auth/crypto.js";
+import { createRoleResolver } from "../auth/role.js";
 import { badRequest, unauthorized } from "../errors.js";
 import { createRateLimiter } from "../middleware/rateLimit.js";
 
@@ -16,6 +17,7 @@ export function authRouter(options: {
   env: Env;
 }) {
   const router = Router();
+  const roleFor = createRoleResolver(options.env);
   const emailLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 5 });
   const ipLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20 });
 
@@ -61,42 +63,46 @@ export function authRouter(options: {
       }
 
       const tokenHash = hashSecret(parsed.data.token, options.env.SESSION_SECRET);
-      const record = await options.prisma.magicLinkToken.findUnique({
-        where: { tokenHash },
-      });
-
-      if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
-        throw unauthorized("That sign-in link has expired. Request a new one.");
-      }
-
-      const admins = adminEmails(options.env);
-      const user = await options.prisma.user.upsert({
-        where: { email: record.email },
-        update: {
-          lastLoginAt: new Date(),
-          role: admins.has(record.email) ? "ADMIN" : undefined,
-        },
-        create: {
-          email: record.email,
-          emailDomain: emailDomain(record.email),
-          displayName: displayNameFromEmail(record.email),
-          role: admins.has(record.email) ? "ADMIN" : "USER",
-          lastLoginAt: new Date(),
-        },
-      });
-
-      await options.prisma.magicLinkToken.update({
-        where: { id: record.id },
-        data: { usedAt: new Date() },
-      });
-
       const sessionToken = randomToken();
-      await options.prisma.session.create({
-        data: {
-          userId: user.id,
-          tokenHash: hashSecret(sessionToken, options.env.SESSION_SECRET),
-          expiresAt: new Date(Date.now() + SESSION_TTL_MS),
-        },
+
+      // One transaction, so a failure after the link is used up rolls that
+      // back and the person can try the same link again.
+      const user = await options.prisma.$transaction(async (tx) => {
+        // Check and consume in one write: of several parallel requests with
+        // the same link, only one can match usedAt: null.
+        const now = new Date();
+        const { count } = await tx.magicLinkToken.updateMany({
+          where: { tokenHash, usedAt: null, expiresAt: { gt: now } },
+          data: { usedAt: now },
+        });
+        if (count !== 1) {
+          throw unauthorized("That sign-in link has expired. Request a new one.");
+        }
+
+        const { email } = await tx.magicLinkToken.findUniqueOrThrow({ where: { tokenHash } });
+        const signedIn = await tx.user.upsert({
+          where: { email },
+          update: {
+            lastLoginAt: now,
+            role: roleFor(email),
+          },
+          create: {
+            email,
+            emailDomain: emailDomain(email),
+            displayName: displayNameFromEmail(email),
+            role: roleFor(email),
+            lastLoginAt: now,
+          },
+        });
+
+        await tx.session.create({
+          data: {
+            userId: signedIn.id,
+            tokenHash: hashSecret(sessionToken, options.env.SESSION_SECRET),
+            expiresAt: new Date(now.getTime() + SESSION_TTL_MS),
+          },
+        });
+        return signedIn;
       });
 
       response.cookie("uam_session", sessionToken, {

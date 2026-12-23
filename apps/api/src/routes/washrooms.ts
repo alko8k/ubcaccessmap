@@ -64,7 +64,7 @@ export function washroomRouter(prisma: PrismaClient) {
         },
       });
 
-      await refreshWashroomRank(prisma, washroom.id);
+      await prisma.$transaction((tx) => refreshWashroomRank(tx, washroom.id));
       const detailed = await prisma.washroom.findUniqueOrThrow({
         where: { id: washroom.id },
         include: washroomInclude,
