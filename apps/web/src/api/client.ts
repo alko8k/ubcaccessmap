@@ -1,7 +1,9 @@
 import type {
+  CreateSubmissionInput,
   EditWashroomInput,
   MapPayload,
   SessionUser,
+  Submission,
   UpsertRatingInput,
   WashroomDetail,
 } from "@ubc-access-map/shared";
@@ -109,6 +111,23 @@ export function editWashroom(id: string, input: EditWashroomInput) {
   return api<{ id: string; changed: string[] }>(`/api/admin/washrooms/${id}`, {
     method: "PATCH",
     body: JSON.stringify(input),
+  });
+}
+
+export function createSubmission(buildingId: string, input: CreateSubmissionInput) {
+  return api<{ id: string; status: string }>(`/api/buildings/${buildingId}/submissions`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchSubmissions() {
+  return api<{ submissions: Submission[] }>("/api/admin/submissions");
+}
+
+export function reviewSubmission(id: string, decision: "approve" | "reject") {
+  return api<{ id: string; status: string }>(`/api/admin/submissions/${id}/${decision}`, {
+    method: "POST",
   });
 }
 

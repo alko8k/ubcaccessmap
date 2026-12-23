@@ -239,3 +239,35 @@ export const editWashroomSchema = z
   );
 
 export type EditWashroomInput = z.input<typeof editWashroomSchema>;
+
+/** Only facts the submitter saw for themselves. Anything left out stays unknown. */
+export const submittedFactsSchema = z.partialRecord(accessibilityKeySchema, z.enum(["yes", "no"]));
+
+export const createSubmissionSchema = z.strictObject({
+  name: washroomNameSchema,
+  floor: washroomFloorSchema,
+  directions: washroomDirectionsSchema.min(8),
+  genderType: genderTypeSchema,
+  hours: washroomHoursSchema.optional(),
+  facts: submittedFactsSchema.default({}),
+});
+
+export type CreateSubmissionInput = z.input<typeof createSubmissionSchema>;
+
+export const submissionSchema = z.object({
+  id: z.string(),
+  buildingName: z.string(),
+  /** What the building already has, so a duplicate is easy to spot. */
+  existingWashrooms: z.array(z.object({ id: z.string(), name: z.string(), floor: z.string() })),
+  name: z.string(),
+  floor: z.string(),
+  directions: z.string(),
+  genderType: genderTypeSchema,
+  hours: z.string().nullable(),
+  facts: submittedFactsSchema,
+  status: z.enum(["pending", "approved", "rejected"]),
+  washroomId: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+export type Submission = z.infer<typeof submissionSchema>;

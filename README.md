@@ -138,4 +138,4 @@ After changing the Prisma schema, apply migrations to production with `npm run d
 - **Washrooms and access facts** are curated by hand and kept in [`apps/api/prisma/seed.ts`](apps/api/prisma/seed.ts). A wrong `no` is as harmful as a wrong `yes`, so anything not confirmed stays `unknown`.
 - **Basemap:** © [OpenFreeMap](https://openfreemap.org), with data © OpenStreetMap contributors.
 
-Coverage is still growing. If you know the access details for a washroom that's missing or wrong, use the in-app report button or open an issue.
+Coverage is still growing. Signed-in users can add a missing washroom from its building's panel, or report a wrong one from the washroom's panel. Both go to an admin at `/moderate`, and an added washroom isn't public until it's approved. Approved ones are marked as community reports, not as verified.

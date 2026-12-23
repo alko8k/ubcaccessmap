@@ -8,6 +8,7 @@ import { BuildingPanel } from "../features/buildings/BuildingPanel.tsx";
 import { CampusMap } from "../features/map/CampusMap.tsx";
 import { FilterBar } from "../features/map/FilterBar.tsx";
 import { BottomSheet } from "../features/sheet/BottomSheet.tsx";
+import { AddWashroomDialog } from "../features/washrooms/AddWashroomDialog.tsx";
 import { DetailPanel } from "../features/washrooms/DetailPanel.tsx";
 import {
   activeFilterCount,
@@ -17,6 +18,7 @@ import {
   mapQueryString,
   searchFromFilters,
 } from "../lib/filters.ts";
+import { useAuth } from "../lib/auth.tsx";
 import { useDocumentTitle } from "../lib/useDocumentTitle.ts";
 
 const TIERS = ["S", "A", "B", "C", "D"] as const;
@@ -26,7 +28,9 @@ export function HomePage() {
   const filters = useMemo(() => filtersFromSearch(params.toString()), [params]);
   const selectedId = params.get("washroom") ?? undefined;
   const selectedBuildingId = params.get("building") ?? undefined;
+  const { user } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [locateMessage, setLocateMessage] = useState<string | null>(null);
   const [sheetExpanded, setSheetExpanded] = useState(false);
   // Shared by list rows and the map so each highlights the other.
@@ -129,6 +133,7 @@ export function HomePage() {
         washrooms={washrooms.filter((washroom) => washroom.buildingId === selectedBuilding.id)}
         selectedWashroomId={selectedId}
         onSelectWashroom={selectWashroom}
+        onAddWashroom={() => (user ? setAdding(true) : setAuthOpen(true))}
         onClose={clearBuilding}
       />
     )
@@ -283,6 +288,14 @@ export function HomePage() {
 
       {panel && <div className="detail-card">{panel}</div>}
 
+      {selectedBuilding && (
+        <AddWashroomDialog
+          key={selectedBuilding.id}
+          building={selectedBuilding}
+          open={adding}
+          onClose={() => setAdding(false)}
+        />
+      )}
       <AuthDialog open={authOpen || params.get("signin") === "1"} onClose={closeAuth} />
     </div>
   );

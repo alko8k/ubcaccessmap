@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchReports, updateReport } from "../api/client.ts";
+import { fetchReports, fetchSubmissions, updateReport } from "../api/client.ts";
 import { Link } from "react-router-dom";
 import { EditWashroomForm } from "../features/moderation/EditWashroomForm.tsx";
+import { SubmissionCard } from "../features/moderation/SubmissionCard.tsx";
 import { useAuth } from "../lib/auth.tsx";
 import { useDocumentTitle } from "../lib/useDocumentTitle.ts";
 
@@ -22,11 +23,17 @@ export function ModerationPage() {
     enabled: user?.role === "ADMIN",
   });
 
+  const submissionsQuery = useQuery({
+    queryKey: ["submissions"],
+    queryFn: fetchSubmissions,
+    enabled: user?.role === "ADMIN",
+  });
+
   if (!user) {
     return (
       <main className="page">
         <h1>Moderation</h1>
-        <p>Sign in with an admin UBC email to review reports.</p>
+        <p>Sign in with an admin UBC email to review reports and new washrooms.</p>
         <Link to="/?signin=1" className="btn btn--primary">
           Sign in
         </Link>
@@ -45,7 +52,22 @@ export function ModerationPage() {
 
   return (
     <main className="page">
-      <h1>Reports</h1>
+      <h1>Moderation</h1>
+      <h2>New washrooms</h2>
+      {submissionsQuery.isLoading && <p>Loading new washrooms…</p>}
+      {submissionsQuery.isError && (
+        <p role="alert">Couldn’t load new washrooms. Refresh to try again.</p>
+      )}
+      {submissionsQuery.data?.submissions.length === 0 && (
+        <p className="empty-note">Nothing yet. Washrooms that users add will show up here.</p>
+      )}
+      <ul className="report-list">
+        {submissionsQuery.data?.submissions.map((submission) => (
+          <SubmissionCard key={submission.id} submission={submission} />
+        ))}
+      </ul>
+
+      <h2 className="page-section">Reports</h2>
       {reportsQuery.isLoading && <p>Loading reports…</p>}
       {reportsQuery.isError && <p role="alert">Couldn’t load reports. Refresh to try again.</p>}
       {reportsQuery.data?.reports.length === 0 && (
@@ -135,7 +157,9 @@ function ReportCard({ report }: { report: Report }) {
       )}
       {editing && (
         <EditWashroomForm
-          report={report}
+          washroomId={report.washroomId}
+          reportId={report.status === "open" ? report.id : undefined}
+          reportedOn={report.createdAt.slice(0, 10)}
           onCancel={closeForm}
           onSaved={() => {
             closeForm();

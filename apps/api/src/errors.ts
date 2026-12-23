@@ -26,6 +26,10 @@ export function notFound(message = "Not found."): HttpError {
   return new HttpError(404, message);
 }
 
+export function conflict(message: string): HttpError {
+  return new HttpError(409, message);
+}
+
 export function tooManyRequests(message = "Please wait before trying again."): HttpError {
   return new HttpError(429, message);
 }

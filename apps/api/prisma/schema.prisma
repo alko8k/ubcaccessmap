@@ -65,6 +65,8 @@ model User {
   ratings     Rating[]
   reports     Report[]
   washroomEdits WashroomEdit[]
+  submissions WashroomSubmission[] @relation("submitter")
+  reviewedSubmissions WashroomSubmission[] @relation("reviewer")
 }
 
 model MagicLinkToken {
@@ -104,6 +106,7 @@ model Building {
   stepFreeAccess FactState  @default(unknown)
   hours          String?
   washrooms      Washroom[]
+  submissions    WashroomSubmission[]
 
   @@index([centroidLat, centroidLng])
   @@index([name])
@@ -127,6 +130,7 @@ model Washroom {
   ratings       Rating[]
   reports       Report[]
   edits         WashroomEdit[]
+  submission    WashroomSubmission?
 
   @@index([buildingId])
 }
@@ -145,6 +149,39 @@ model WashroomEdit {
   createdAt  DateTime @default(now())
 
   @@index([washroomId, createdAt])
+}
+
+enum SubmissionStatus {
+  pending
+  approved
+  rejected
+}
+
+/// A washroom suggested by a user. Kept out of Washroom so that no public query
+/// can return one before an admin approves it.
+model WashroomSubmission {
+  id          String           @id @default(cuid())
+  buildingId  String
+  building    Building         @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  submitterId String?
+  submitter   User?            @relation("submitter", fields: [submitterId], references: [id], onDelete: SetNull)
+  name        String
+  floor       String
+  directions  String
+  genderType  GenderType
+  hours       String?
+  /// Only what the submitter confirmed: { "<fact key>": "yes" | "no" }
+  facts       Json
+  status      SubmissionStatus @default(pending)
+  reviewerId  String?
+  reviewer    User?            @relation("reviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  /// The washroom an approval created.
+  washroomId  String?          @unique
+  washroom    Washroom?        @relation(fields: [washroomId], references: [id], onDelete: SetNull)
+  createdAt   DateTime         @default(now())
+  reviewedAt  DateTime?
+
+  @@index([status, createdAt])
 }
 
 model WashroomAttribute {

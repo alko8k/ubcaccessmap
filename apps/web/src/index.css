@@ -1483,6 +1483,10 @@ textarea {
   box-shadow: var(--shadow-2), var(--edge);
 }
 
+.dialog--wide {
+  width: min(640px, calc(100% - 2rem));
+}
+
 .dialog[open] {
   animation: rise-in 220ms var(--ease);
 }
@@ -1543,6 +1547,14 @@ textarea {
   border-radius: var(--r-lg);
   background: var(--surface-1);
   box-shadow: var(--edge);
+}
+
+.add-washroom {
+  margin-top: 1.25rem;
+}
+
+.page-section {
+  margin-top: 2rem;
 }
 
 .page h1 {
@@ -1659,6 +1671,7 @@ textarea {
   text-transform: capitalize;
 }
 
+.badge--pending,
 .badge--open {
   border-color: var(--accent);
   color: var(--accent-strong);

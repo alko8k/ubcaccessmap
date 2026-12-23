@@ -171,10 +171,11 @@ async function importBuildings() {
    */
   const stale = await prisma.building.findMany({
     where: { sourceId: { notIn: [...keptSourceIds] } },
-    include: { _count: { select: { washrooms: true } } },
+    include: { _count: { select: { washrooms: true, submissions: true } } },
   });
-  const removable = stale.filter((building) => building._count.washrooms === 0);
-  const kept = stale.filter((building) => building._count.washrooms > 0);
+  const hasData = ({ _count }: (typeof stale)[number]) => _count.washrooms + _count.submissions > 0;
+  const removable = stale.filter((building) => !hasData(building));
+  const kept = stale.filter(hasData);
 
   if (removable.length > 0) {
     await prisma.building.deleteMany({
