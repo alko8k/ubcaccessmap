@@ -93,7 +93,7 @@ These are set in `apps/api/.env` locally and in the project settings on Vercel.
 | `NODE_ENV` | | `development` (default), `test`, or `production`. |
 | `WEB_ORIGIN` / `API_ORIGIN` | | Default to `http://localhost:5173` and `http://localhost:4000`. Set both to the deployed origin in production. |
 | `COOKIE_SECURE` | | `true` or `false`. If unset, the session cookie is secure in production and not in development. |
-| `ADMIN_EMAILS` | | Comma-separated emails that get admin access. |
+| `ADMIN_EMAILS` | | Comma-separated emails that get admin access. This list is the only source of admin access: removing an email removes it, and leaving it empty means there are no admins. |
 | `RESEND_API_KEY` | production | Sends magic links through [Resend](https://resend.com). Use a key with sending access only. Sign-in won't work in production without this or SMTP. |
 | `EMAIL_FROM` | | Sender used with Resend. Defaults to `UBC Access Map <noreply@ubcaccessmap.xyz>`, and must be on a domain verified in Resend. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | | Alternative to Resend, ignored when `RESEND_API_KEY` is set. Defaults to Gmail SMTP on port 465. |

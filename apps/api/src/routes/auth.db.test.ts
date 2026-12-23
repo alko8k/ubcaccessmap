@@ -51,8 +51,12 @@ describe.skipIf(!databaseUrl)("sign-in against a real database", () => {
     await prisma.$disconnect();
   });
 
-  function app(client: PrismaClient = prisma) {
-    return createApp({ prisma: client, email: createMemoryEmailAdapter(), env });
+  function app(client: PrismaClient = prisma, overrides: Partial<Env> = {}) {
+    return createApp({
+      prisma: client,
+      email: createMemoryEmailAdapter(),
+      env: { ...env, ...overrides },
+    });
   }
 
   async function issueToken(expiresInMs = 60_000) {
@@ -109,5 +113,51 @@ describe.skipIf(!databaseUrl)("sign-in against a real database", () => {
     const retried = await request(app()).post("/api/auth/verify").send({ token });
     expect(retried.status).toBe(200);
     expect(await sessionCount()).toBe(1);
+  });
+
+  describe("admin access follows ADMIN_EMAILS", () => {
+    const listed = { ADMIN_EMAILS: ` other@ubc.ca, ${EMAIL.toUpperCase()} ` };
+
+    async function signIn(overrides: Partial<Env>) {
+      const token = await issueToken();
+      const response = await request(app(prisma, overrides))
+        .post("/api/auth/verify")
+        .send({ token });
+      expect(response.status).toBe(200);
+      const cookie = response.headers["set-cookie"]![0]!.split(";")[0]!;
+      return { cookie, role: response.body.user.role as string };
+    }
+
+    const storedRole = async () =>
+      (await prisma.user.findUniqueOrThrow({ where: { email: EMAIL } })).role;
+
+    it("takes admin away from a live session as soon as the email is removed", async () => {
+      const { cookie, role } = await signIn(listed);
+      expect(role).toBe("ADMIN");
+
+      const asAdmin = await request(app(prisma, listed))
+        .get("/api/admin/reports")
+        .set("Cookie", cookie);
+      expect(asAdmin.status).toBe(200);
+
+      const removed = app(prisma, { ADMIN_EMAILS: "other@ubc.ca" });
+      const refused = await request(removed).get("/api/admin/reports").set("Cookie", cookie);
+      expect(refused.status).toBe(403);
+
+      // Still signed in, just as an ordinary user.
+      const me = await request(removed).get("/api/auth/me").set("Cookie", cookie);
+      expect(me.body.user.role).toBe("USER");
+    });
+
+    it("clears the stored role at the next sign-in, and an empty list has no admins", async () => {
+      await signIn(listed);
+      expect(await storedRole()).toBe("ADMIN");
+
+      const { cookie, role } = await signIn({ ADMIN_EMAILS: "" });
+      expect(role).toBe("USER");
+      expect(await storedRole()).toBe("USER");
+      const refused = await request(app()).get("/api/admin/reports").set("Cookie", cookie);
+      expect(refused.status).toBe(403);
+    });
   });
 });
