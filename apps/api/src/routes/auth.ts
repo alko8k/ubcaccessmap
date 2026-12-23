@@ -1,9 +1,10 @@
 import { Router } from "express";
 import type { PrismaClient } from "@prisma/client";
 import { requestMagicLinkSchema, verifyMagicLinkSchema } from "@ubc-access-map/shared";
-import { adminEmails, type Env } from "../env.js";
+import type { Env } from "../env.js";
 import type { EmailAdapter } from "../email/adapter.js";
 import { displayNameFromEmail, emailDomain, hashSecret, randomToken } from "../auth/crypto.js";
+import { createRoleResolver } from "../auth/role.js";
 import { badRequest, unauthorized } from "../errors.js";
 import { createRateLimiter } from "../middleware/rateLimit.js";
 
@@ -16,6 +17,7 @@ export function authRouter(options: {
   env: Env;
 }) {
   const router = Router();
+  const roleFor = createRoleResolver(options.env);
   const emailLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 5 });
   const ipLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20 });
 
@@ -62,7 +64,6 @@ export function authRouter(options: {
 
       const tokenHash = hashSecret(parsed.data.token, options.env.SESSION_SECRET);
       const sessionToken = randomToken();
-      const admins = adminEmails(options.env);
 
       // One transaction, so a failure after the link is used up rolls that
       // back and the person can try the same link again.
@@ -83,13 +84,13 @@ export function authRouter(options: {
           where: { email },
           update: {
             lastLoginAt: now,
-            role: admins.has(email) ? "ADMIN" : undefined,
+            role: roleFor(email),
           },
           create: {
             email,
             emailDomain: emailDomain(email),
             displayName: displayNameFromEmail(email),
-            role: admins.has(email) ? "ADMIN" : "USER",
+            role: roleFor(email),
             lastLoginAt: now,
           },
         });
