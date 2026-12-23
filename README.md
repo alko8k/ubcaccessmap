@@ -93,7 +93,7 @@ These are set in `apps/api/.env` locally and in the project settings on Vercel.
 | `NODE_ENV` | | `development` (default), `test`, or `production`. |
 | `WEB_ORIGIN` / `API_ORIGIN` | | Default to `http://localhost:5173` and `http://localhost:4000`. Set both to the deployed origin in production. |
 | `COOKIE_SECURE` | | `true` or `false`. If unset, the session cookie is secure in production and not in development. |
-| `ADMIN_EMAILS` | | Comma-separated emails that get admin access. |
+| `ADMIN_EMAILS` | | Comma-separated emails that get admin access. This list is the only source of admin access: removing an email removes it, and leaving it empty means there are no admins. |
 | `RESEND_API_KEY` | production | Sends magic links through [Resend](https://resend.com). Use a key with sending access only. Sign-in won't work in production without this or SMTP. |
 | `EMAIL_FROM` | | Sender used with Resend. Defaults to `UBC Access Map <noreply@ubcaccessmap.xyz>`, and must be on a domain verified in Resend. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | | Alternative to Resend, ignored when `RESEND_API_KEY` is set. Defaults to Gmail SMTP on port 465. |
@@ -114,9 +114,9 @@ Run these from the repository root.
 | `npm run db:import` | Imports building footprints from UBC's open data |
 | `npm run db:seed` | Seeds curated washroom data |
 
-The rate limiter's concurrency tests need a real Postgres and are skipped without one. Point `TEST_DATABASE_URL` at a migrated, disposable database to run them: `TEST_DATABASE_URL=postgresql://... npm test --workspace=api`.
+Tests that need a real database (parallel sign-ins, for example) are skipped unless `TEST_DATABASE_URL` points at a migrated Postgres. They create and delete their own rows, so use a local database, never production.
 
-There's an end-to-end spec in `apps/web/e2e`, but Playwright isn't a declared dependency yet. Install `@playwright/test` in the web workspace, then run `npx playwright test` from `apps/web`. It starts both dev servers if they aren't already running.
+`npm run e2e` runs the end-to-end spec in `apps/web/e2e`. It needs a migrated and seeded database, and Chromium, which `npx playwright install chromium` downloads once. It starts both dev servers if they aren't already running; set `E2E_API_PORT` and `E2E_WEB_PORT` to use ports other than 4000 and 5173.
 
 ## Deployment
 
