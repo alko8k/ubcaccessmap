@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RANK_COLORS, RANK_INK, UNRANKED_COLOR } from "../../../lib/ranks.ts";
 import type { Place } from "./engine.ts";
+import { OVERLAY } from "./filterPass.ts";
 import { canvasTexture } from "./geometry.ts";
 import { clamp } from "./math.ts";
 
@@ -85,6 +86,7 @@ export function makeBeacons(scene: THREE.Scene, still: boolean) {
     // Over the beam, which would wash the letter out.
     badge.renderOrder = 5;
     name.sprite.renderOrder = 6;
+    for (const part of [halo, light, badge, name.sprite]) part.layers.set(OVERLAY);
     root.add(pole, halo, light, badge, name.sprite);
     group.add(root);
     return { place, root, halo, light, badge, name };

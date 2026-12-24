@@ -3,7 +3,7 @@ import { hash } from "./math.ts";
 
 export const SURFACES = ["concrete", "panel", "brick", "stone", "wood", "metal"] as const;
 const GROUNDS = ["same", "glazed", "open", "wall"] as const;
-const PATTERNS = ["grid", "stagger", "slots", "fins", "louvres", "diamonds"] as const;
+const PATTERNS = ["grid", "stagger", "slots", "fins", "louvres", "diamonds", "pairs"] as const;
 
 /**
  * How a building's walls look. Lengths are metres; `win` is the share of each
@@ -137,14 +137,14 @@ const BY_CODE: Record<string, Style> = {
   PARN: { ...parkade, wall: "#a9a69c", frame: "#a9a69c" },
   PARF: { ...parkade, wall: "#a9a69c", frame: "#a9a69c" },
   PARH: { ...parkade, wall: "#a9a69c", frame: "#a9a69c" },
-  PARR: { ...parkade, wall: "#a9a69c", frame: "#a9a69c" },
+  PARR: style("#b9b6ae", "concrete", 3.4, 3, [0.7, 0.7, 0.12], [2, 1]),
   WGR1: style("#a79f90", "concrete", 4.2, 4, [0.8, 0.56, 0.24], [3, 1], { ground: ["glazed", 4] }),
 };
 
 const BY_NAME: [RegExp, Style][] = [
   [/^(North|South|East) Tower$/, { ...tower, wall: "#a39a8a", surface: "concrete", bay: 3.1, win: [0.7, 0.56, 0.3], depth: 0.35 }],
   [/Tallwood/, { ...tower, wall: "#d9b174", surface: "wood", bay: 2.35, storey: 2.85, win: [0.42, 0.94, 0.03], panes: [2, 1], accent: "#2e3338", glass: "#6f8791" }],
-  [/Brock Commons|Exchange|Braeburn|Bartlett/, { ...tower, wall: "#dfe0dc", bay: 2.5, win: [0.44, 0.96, 0.02], panes: [1, 1], pattern: "stagger", accent: "#3f474c", glass: "#4a5c66" }],
+  [/Brock Commons|Braeburn|Bartlett/, { ...tower, wall: "#dfe0dc", bay: 2.5, win: [0.44, 0.96, 0.02], panes: [1, 1], pattern: "stagger", accent: "#3f474c", glass: "#4a5c66" }],
   [/Octopus|Sea Otter|Herring|Sturgeon|Orca|Maple|Oak|Cedar|Arbutus|Spruce/, { ...tower, wall: "#e2dfd6", bay: 2.8, win: [0.52, 0.72, 0.16], accent: "#8a6b4c" }],
   [/Marine Drive|Somerville|Focal|Axis|Westpoint|Corus|Central/, { ...tower, wall: "#cfd0ca", bay: 3, win: [0.66, 0.72, 0.16], accent: "#7f9aa0" }],
   [/Audain/, curtain("#4b7f9c", { bay: 1.5, storey: 5, pattern: "fins", ground: ["glazed", 4.4] })],
@@ -155,6 +155,20 @@ const BY_NAME: [RegExp, Style][] = [
   [/Food, Nutrition/, BY_CODE.FNH],
   [/House$|Hall$|Cassiar|Monashee/, style("#b5ada0", "brick", 3.2, 2.9, [0.54, 0.46, 0.34], [2, 1])],
 ];
+
+const whiteBrick = style("#e6e4de", "brick", 2.65, 3, [0.5, 0.6, 0.2], [2, 1], { accent: "#66594f", frame: "#463830", glass: "#5d7885", pattern: "pairs", depth: 0.14 });
+/** Exchange Residence, named by `m` in the campus data. */
+const PARTS = {
+  base: style("#605e5d", "brick", 5.6, 3.6, [0.44, 0.66, 0.14], [2, 1], { accent: "#66594f", frame: "#3d332d", glass: "#5d7885" }),
+  white: whiteBrick,
+  crown: style("#dcdad4", "panel", 2.65, 3, [0.86, 0.86, 0.06], [2, 1], { frame: "#3d3a38", glass: "#4e6a78", eave: [1.7, 0.32], roof: "#a9a8a2" }),
+  dark: { ...whiteBrick, wall: "#605e5d", bay: 3.1, win: [0.34, 0.62, 0.2] as Style["win"], panes: [1, 1] as Style["panes"] },
+  corner: style("#66594f", "panel", 2.7, 2.95, [0.96, 0.62, 0.2], [2, 1], { frame: "#d8d6d0", glass: "#7597a4", depth: 0.05 }),
+  brown: style("#64574d", "panel", 3.6, 3, [0.5, 0.5, 0.26], [2, 2], { frame: "#cfccc4", glass: "#6d8b98" }),
+  link: style("#e4e4e0", "metal", 3, 3, [0.99, 0.9, 0.05], [2, 1], { frame: "#dfe1df", glass: "#6f97a8", depth: 0.05 }),
+  core: style("#a9a69e", "panel", 4, 4, [0, 0, 0], [1, 1]),
+};
+export type PartName = keyof typeof PARTS;
 
 const OTHERS: Style[] = [
   style("#c3beb0", "concrete", 3.6, 3.8, [0.66, 0.46, 0.32], [3, 1]),
@@ -175,7 +189,9 @@ function index(one: Style) {
   seen.set(one, STYLES.length);
   return STYLES.push(one) - 1;
 }
-for (const one of [gothic, ...Object.values(BY_CODE), ...BY_NAME.map(([, value]) => value), ...OTHERS, ...SMALL]) index(one);
+for (const one of [gothic, ...Object.values(BY_CODE), ...BY_NAME.map(([, value]) => value), ...Object.values(PARTS), ...OTHERS, ...SMALL]) index(one);
+
+export const partStyle = (name: PartName) => index(PARTS[name]);
 
 export function styleOf(building: CampusBuilding, order: number): number {
   const name = building.n ?? "";

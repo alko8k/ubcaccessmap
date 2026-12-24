@@ -4,6 +4,7 @@ import type { Avatar } from "../avatar.ts";
 import { makeAtmosphere } from "./atmosphere.ts";
 import { makeBeacons } from "./beacons.ts";
 import type { Campus, Door } from "./campusData.ts";
+import { makeFilter, OVERLAY } from "./filterPass.ts";
 import { groundLayer, pathGeometry } from "./geometry.ts";
 import { makeInput } from "./input.ts";
 import { clamp, damp, dampAngle, START } from "./math.ts";
@@ -25,6 +26,7 @@ type Options = {
   onNear: (place: Place | null) => void;
   onAct: () => void;
   onMove: () => void;
+  onNextFilter: () => void;
   onStreet: (name: string) => void;
   onRoute: (route: { code: string; left: number } | null) => void;
 };
@@ -36,7 +38,7 @@ const DOTS = 16;
 const CONFETTI = 90;
 const EDGE = { west: -530, east: 655, north: -500, south: 740 };
 
-export function startCampus({ root, minimap, campus, avatar, touch, still, onNear, onAct, onMove, onStreet, onRoute }: Options) {
+export function startCampus({ root, minimap, campus, avatar, touch, still, onNear, onAct, onMove, onNextFilter, onStreet, onRoute }: Options) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   let sharpness = Math.min(devicePixelRatio, touch ? 1.5 : 2);
   renderer.setPixelRatio(sharpness);
@@ -44,6 +46,7 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.92;
+  const filter = makeFilter(renderer, still);
   const canvas = renderer.domElement;
   canvas.className = "c3-canvas";
   root.prepend(canvas);
@@ -87,6 +90,7 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
     new THREE.MeshBasicMaterial({ color: "#ffffff", depthWrite: false, toneMapped: false }),
     DOTS,
   );
+  dots.layers.set(OVERLAY);
   dots.renderOrder = -50;
   dots.visible = false;
   dots.frustumCulled = false;
@@ -117,6 +121,7 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
         groundLayer(pathGeometry(strip), lineMaterials[0], 45),
         groundLayer(pathGeometry(strip, -0.25), lineMaterials[1], 46),
       ];
+      for (const line of lines) line.layers.set(OVERLAY);
       scene.add(...lines);
       dots.visible = true;
     }
@@ -139,6 +144,7 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
   };
   const input = makeInput(root, canvas, touch, (code) => {
     if (code === "KeyE") onAct();
+    if (code === "KeyF") onNextFilter();
     if (code === "Space") jump();
     if (/^(Key[WASD]|Arrow)/.test(code)) onMove();
   });
@@ -247,7 +253,7 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
     else onRoute({ code: route.door.code, left });
   }
 
-  /** Draws fewer pixels when the device can't keep up, checking every 40 frames. */
+  /** Draws fewer pixels when the device can't keep up, checking every 40 frames. Browsers hold pages at 30 a second to save battery, which doesn't count. */
   let frames = 0;
   let spent = 0;
   function easeLoad(dt: number) {
@@ -255,7 +261,7 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
     if (++frames < 40) return;
     const average = spent / frames;
     frames = spent = 0;
-    if (average > 1 / 34 && sharpness > 0.7) {
+    if (average > 1 / 27 && sharpness > 0.7) {
       sharpness = Math.max(0.7, sharpness * 0.82);
       renderer.setPixelRatio(sharpness);
       resize();
@@ -287,7 +293,7 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
       checkSurroundings();
     }
     drawMinimap(player, view.yaw, places, route);
-    renderer.render(scene, camera);
+    filter.render(scene, camera, time);
     easeLoad(dt);
   };
   frame = requestAnimationFrame(tick);
@@ -297,6 +303,7 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
     startRoute,
     stopRoute,
     setSky: atmosphere.set,
+    setFilter: filter.set,
     setPlaces(next: Place[]) {
       places = next;
       near = null;
@@ -359,6 +366,7 @@ export function startCampus({ root, minimap, campus, avatar, touch, still, onNea
       });
       scenery.dispose();
       atmosphere.dispose();
+      filter.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

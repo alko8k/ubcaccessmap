@@ -24,8 +24,9 @@ Things to know:
 - The scan is from 2016. Newer buildings (listed in `NEW` in `3_roofs.py`) use
   their published height and a flat roof.
 - The ground is flat in the game, so slopes are not shown.
-- The Chan Centre and the University Boulevard Lot are corrected by hand in
-  `9_merge.py`.
+- The Chan Centre, the University Boulevard Lot, Exchange Residence and the Rose
+  Garden are corrected by hand in `9_merge.py` and `5_ground.py`. The garden's
+  walls, arches and beds are laid out in `src/features/campus3d/world/layout.ts`.
 - Building colours, window sizes and patterns live in
   `src/features/campus3d/world/styles.ts` and were matched by eye against
   openly licensed photos. Don't trace Google Maps, Earth or Street View: their

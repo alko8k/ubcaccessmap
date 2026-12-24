@@ -79,6 +79,12 @@ const COLOR = `
   // Rain leaves the foot of a wall and the strip under the roofline darker
   wall *= 0.8 + 0.2 * smoothstep(0.0, 1.6, p.y);
   wall *= 0.9 + 0.1 * smoothstep(0.0, 0.7, top - p.y);
+  // Streaks running down from the roof edge, and a darker plinth where the wall meets the ground
+  if (kind != 5) {
+    wall *= 1.0 - 0.2 * smoothstep(0.52, 0.8, noise(vec2(p.x * 1.9 + seed * 5.0, p.y * 0.05))) * smoothstep(5.5, 0.0, top - p.y);
+    float foot = clamp((0.42 - p.y) / w.y + 0.5, 0.0, 1.0);
+    wall *= mix(1.0, 0.72, foot) * (1.0 + 0.3 * box(p, vec2(-1.0, 0.39), vec2(len + 1.0, 0.45), w) * near);
+  }
 
   float ground = min(s6.y, top * 0.6);
   bool below = p.y < ground;
@@ -109,6 +115,8 @@ const COLOR = `
       if (n < 0.0 || n > 4.0) { lo = vec2(9e3); hi = lo; }
       a = lo; b = hi; panes = vec2(1.0);
     }
+    bool lower = mod(id.y, 2.0) < 0.5;
+    if (pattern == 6 && rnd(vec2(id.x, seed)) < 0.34) { float slim = (b.x - a.x) * 0.24; a.x += slim; b.x -= slim; panes.x = 1.0; }
     float far = smoothstep(0.35, 0.9, max(w.x / size.x, w.y / size.y) * 2.0);
     float opening = mix(box(f, a, b, w), share.x * share.y * (pattern == 2 ? 0.25 : 1.0), far);
 
@@ -123,9 +131,28 @@ const COLOR = `
 
     // Pharmacy's front mixes dark glass with white panels
     if (pattern == 1 && share.x > 0.9 && rnd(id * vec2(1.0, 3.0) + seed) < 0.3) opening = 0.0;
-    if (s1.w > 0.5 && !below) { float band = clamp((f.x - a.x) / w.x + 0.5, 0.0, 1.0) * clamp((b.x - f.x) / w.x + 0.5, 0.0, 1.0); wall = mix(wall, s1.rgb * (0.88 + face.x * 0.12), band * (1.0 - far * 0.4)); }
+    if (s1.w > 0.5 && !below) { float band = clamp((f.x - a.x) / w.x + 0.5, 0.0, 1.0) * clamp((b.x - f.x) / w.x + 0.5, 0.0, 1.0);
+      // Exchange joins windows in pairs, one floor over another
+      if (pattern == 6) band *= lower ? (id.y < floors - 1.5 ? smoothstep(b.y - w.y, b.y + w.y, f.y) : 0.0) : 1.0 - smoothstep(a.y - w.y, a.y + w.y, f.y);
+      wall = mix(wall, s1.rgb * (0.88 + face.x * 0.12), band * (1.0 - far * 0.4)); }
     // Dressed stone around windows in the granite buildings
     if (kind == 3 && !below) wall = mix(wall, vec3(0.43, 0.42, 0.39) * (0.8 + face.x * 0.2), box(f, a - vec2(0.24, 0.3), b + vec2(0.24, 0.34), w) * (1.0 - far));
+    // A sill under each window, with the dirt that washes off its ends
+    if (kind != 5 && share.x < 0.93 && share.y < 0.93 && !below && pattern != 2) {
+      float sillAt = box(f, a - vec2(0.07, 0.1), vec2(b.x + 0.07, a.y), w);
+      float shade = box(f, a - vec2(0.07, 0.17), vec2(b.x + 0.07, a.y - 0.1), w);
+      float drop = clamp((a.y - 0.1 - f.y) / 1.1, 0.0, 1.0);
+      float ends = max(1.0 - smoothstep(0.0, 0.16, abs(f.x - a.x)), 1.0 - smoothstep(0.0, 0.16, abs(f.x - b.x)));
+      wall *= 1.0 - (0.3 * shade + 0.26 * ends * step(f.y, a.y) * (1.0 - drop) * (0.4 + 0.6 * noise(p * vec2(9.0, 1.5)))) * (1.0 - far);
+      wall = mix(wall, max(wall * 1.18, s0.rgb * 1.1), sillAt * (1.0 - far));
+    }
+    // Movement joints between bays, and a groove at each floor of poured concrete
+    if (kind == 0 || kind == 2) {
+      float bayLine = 1.0 - smoothstep(0.008, 0.008 + w.x, min(f.x, size.x - f.x));
+      float floorLine = kind == 0 ? 1.0 - smoothstep(0.012, 0.012 + w.y, f.y) : 0.0;
+      float groove = max(bayLine * step(mod(id.x, 3.0), 0.5), floorLine) * near;
+      wall *= 1.0 - groove * 0.42; fBump -= groove * 0.006;
+    }
     vec3 reveal = wall * (q.y > b.y ? 0.34 : 0.62);
     vec3 wallPart = mix(wall, reveal, opening * (1.0 - behind));
     float glass = opening * behind;
@@ -162,9 +189,12 @@ const COLOR = `
       inside = mix(inside, vec3(0.62, 0.58, 0.5) * mix(0.09, 0.5 * step(0.52, rnd(vec2(roomSeed, 2.0))) + 0.02, uNight), blind * 0.85);
       if (far > 0.0) inside = mix(inside, mix(vec3(0.02), vec3(0.42, 0.33, 0.21) * step(0.5, rnd(id + seed)), uNight), far);
       float pure = glass * (1.0 - frame);
+      // The top of the opening shades the glass behind it
+      float shaded = mix(1.0 - 0.45 * smoothstep(depth * 1.6 + 0.08, 0.0, b.y - q.y), 1.0, far);
+      inside *= mix(shaded, 1.0, uNight);
       vec3 rimColor = s2.rgb * (0.8 + 0.2 * face.x);
       // Coated glass: a tinted mirror over the room
-      diffuseColor.rgb = mix(wallPart, mix(mix(s3.rgb, vec3(dot(s3.rgb, vec3(0.3, 0.5, 0.2))), 0.35) * 1.15, rimColor, frame), glass);
+      diffuseColor.rgb = mix(wallPart, mix(mix(s3.rgb, vec3(dot(s3.rgb, vec3(0.3, 0.5, 0.2))), 0.35) * 1.15 * shaded, rimColor, frame), glass);
       fRough = mix(fRough, mix(0.035, 0.45, frame), glass);
       fMetal = mix(fMetal, mix(0.92, 0.3, frame), glass);
       fBump *= 1.0 - glass;
@@ -182,6 +212,8 @@ const COLOR = `
     }
     diffuseColor.rgb = wall;
   }
+  // Seams thinner than a couple of pixels would break up into dashes
+  fBump *= 1.0 - smoothstep(0.0025, 0.008, max(w.x, w.y));
 }
 `;
 

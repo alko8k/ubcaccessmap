@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Accessibility, Cloud, CloudFog, CloudRain, Map as MapIcon, Moon, Navigation, Snowflake, Sun, UserRound, X } from "lucide-react";
+import { Accessibility, Cloud, CloudFog, CloudRain, Map as MapIcon, Moon, Navigation, Palette, Snowflake, Sun, UserRound, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { fetchMap, fetchWeather } from "../../api/client.ts";
 import { useAuth } from "../../lib/auth.tsx";
@@ -14,7 +14,8 @@ import { DetailPanel } from "../washrooms/DetailPanel.tsx";
 import type { Avatar } from "./avatar.ts";
 import { CharacterCreator } from "./CharacterCreator.tsx";
 import { resolveSky, resolveSun, TIME_MODES, WEATHER_MODES, type Sky, type TimeMode, type WeatherMode } from "./conditions.ts";
-import { loadAvatar, loadStamps, saveAvatar, saveStamps } from "./storage.ts";
+import { FILTER_NAMES, FILTERS, nextFilter } from "./filters.ts";
+import { loadAvatar, loadFilter, loadStamps, saveAvatar, saveFilter, saveStamps } from "./storage.ts";
 import { loadCampus } from "./world/campusData.ts";
 import { startCampus, type CampusGame, type Place } from "./world/engine.ts";
 import "./campus3d.css";
@@ -57,6 +58,7 @@ export function CampusPage() {
   const [weatherMode, setWeatherMode] = useState<WeatherMode>("live");
   const [timeMode, setTimeMode] = useState<TimeMode>("live");
   const [night, setNight] = useState(false);
+  const [filter, setFilter] = useState(loadFilter);
   const [authOpen, setAuthOpen] = useState(false);
   const [adding, setAdding] = useState(false);
 
@@ -122,6 +124,7 @@ export function CampusPage() {
         onNear: setNear,
         onAct: () => actRef.current(),
         onMove: () => setHint(false),
+        onNextFilter: () => setFilter(nextFilter),
         onStreet: setStreet,
         onRoute: setRoute,
       });
@@ -137,6 +140,10 @@ export function CampusPage() {
   useEffect(() => game?.setPlaces(places), [game, places]);
   useEffect(() => game?.setAvatar(avatar), [game, avatar]);
   useEffect(() => game?.setMirror(creating), [game, creating]);
+  useEffect(() => {
+    game?.setFilter(filter);
+    saveFilter(filter);
+  }, [game, filter]);
 
   const panelOpen = creating || openBuildingId !== null;
   useEffect(() => {
@@ -198,7 +205,7 @@ export function CampusPage() {
           <MapIcon aria-hidden="true" size={18} />
           2D map
         </Link>
-        <details className="c3-card c3-weather">
+        <details className="c3-card c3-weather" name="c3-look">
           <summary>
             <SkyIcon sky={sky} night={night} />
             <span>
@@ -230,6 +237,29 @@ export function CampusPage() {
           </fieldset>
           <p className="hint">
             Weather by <a href="https://open-meteo.com/">Open-Meteo</a>
+          </p>
+        </details>
+        <details className="c3-card c3-weather c3-filters" name="c3-look">
+          <summary aria-label={`Filter: ${FILTERS[filter].name}`}>
+            <Palette aria-hidden="true" size={20} />
+            <span className="c3-label">
+              <strong>Filter</strong>
+              <small aria-live="polite">{FILTERS[filter].name}</small>
+            </span>
+          </summary>
+          <fieldset className="c3-field">
+            <legend>Filter</legend>
+            <div className="c3-choices">
+              {FILTER_NAMES.map((name) => (
+                <label key={name} className={filter === name ? "chip is-on" : "chip"}>
+                  <input type="radio" className="sr-only" name="c3-filter" checked={filter === name} onChange={() => setFilter(name)} />
+                  {FILTERS[name].name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <p className="hint">
+            {FILTERS[filter].about} {!touch && "Press F for the next one."}
           </p>
         </details>
       </div>

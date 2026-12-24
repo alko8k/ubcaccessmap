@@ -2,6 +2,7 @@
 import json,math,sys
 from PIL import Image,ImageDraw,ImageFilter
 A=sys.argv[1].rstrip('/')+'/'  # apps/web/public/campus-data
+KIOSK=[[-347.3, -337.4], [-344.2, -339.1], [-342.7, -336.3], [-345.8, -334.6]]
 D=json.load(open('campus_base.json'));M=json.load(open('mass.json'))
 UB={f['properties'].get('BLDG_CODE'):f['properties'] for f in json.load(open('ubcv_buildings.geojson'))['features']}
 H={'Octopus House':27.7,'Sea Otter House':24.9,'Herring House':24.4,'Sturgeon House':32.9,'Orca House':29.9}
@@ -11,6 +12,46 @@ for i,b in enumerate(D['buildings']):
     if isinstance(r,list):
         b['s']=r;b['h']=round(max(s[0] if not isinstance(s[0],list) else max(s[0][0]*x+s[0][1]*z+s[0][2] for x,z in s[1]) for s in r),1)
     else:b['h']=H.get(b['n'],b['h'])
+# Exchange Residence (2019) is newer than the scan: its blocks are laid out by hand from the
+# architect's published photos and storey counts. `m` names each section's walls in styles.ts.
+from shapely.geometry import Polygon,Point as Pt
+def frame(o,to,side):
+    L=math.dist(o,to);u=((to[0]-o[0])/L,(to[1]-o[1])/L);v=(-u[1]*side,u[0]*side)
+    def quad(s0,s1,d0,d1):return Polygon([(o[0]+u[0]*s+v[0]*d,o[1]+u[1]*s+v[1]*d) for s,d in((s0,d0),(s1,d0),(s1,d1),(s0,d1))])
+    return quad
+ring=lambda g:[[round(x,1),round(z,1)] for x,z in list(g.exterior.coords)[:-1]]
+west=frame((232.1,-314.3),(192.2,-292.9),-1)
+legs=[(frame((253.8,-324.7),(267.6,-280.4),1),42,11.5,46,15.9,18.2),(frame((267.7,-274.4),(282.6,-238.3),1),33,1,39,19,19),(frame((283.1,-229.9),(303.3,-192.5),1),24,1,42.4,16,16)]
+parts=[]
+def block(q,top,s0,s1,d0,d1):
+    parts.extend([(top-3,'white',q(s0,s1,d0,d1)),(top,'crown',q(s0+.35,s1-.35,d0+.35,d1-.35))])
+block(west,30,5,40,2,17.6)
+parts+=[(30,'brown',west(.5,5,2.4,17.2)),(29.4,'link',west(-5.5,.5,4,15.5)),(33,'core',west(40,45.4,2,9)),(29.4,'link',west(40,44.6,9,17))]
+for q,top,s0,s1,wide,deck in legs:
+    end=s1-6.5
+    block(q,top,s0+2,end-4.5,1.6,deck)
+    parts+=[(top,'brown',q(end-4.5,end,2,deck-.4)),(top+3.2,'core',q(end,s1,1.6,8.5)),(top-.6,'link',q(end,s1-.6,8.5,deck-1))]
+    if s0==1:parts.append((top-.6,'link',q(-5.6,s0+2,4,deck-1.5)))
+A_=legs[0][0]
+parts+=[(49.8,'dark',A_(0,9.5,.3,15.6)),(45.8,'corner',A_(-.15,3.6,.15,5.4)),(41.4,'link',A_(9.5,13.5,1.4,15))]
+for i,b in enumerate(D['buildings']):
+    if b['n']=='Exchange Residence':
+        whole=Polygon(b['o']).buffer(0)
+        # The podium steps back from the street behind its concrete portals, and leaves room for the west stair.
+        base=whole.buffer(.15,join_style=2)
+        for strip in(west(-4,60,-9,1.6),west(45.4,60,-9,30),*(q(-1,s1+(9 if q is legs[2][0] else 1),-9,1.6) for q,_,_,s1,_,_ in legs),legs[0][0](-9,1.6,-9,30)):base=base.difference(strip)
+        base=base.buffer(-.3,join_style=2).buffer(.3,join_style=2)
+        for g in(base.geoms if hasattr(base,'geoms') else [base]):parts.append((7.4,'base',g))
+        parts.sort(key=lambda p:-p[0])
+        b.update(h=49.8,s=[[h,ring(g)] for h,_,g in parts],m=[m for _,m,_ in parts])
+# Solid things drawn by landmarks.ts: the deck over the bus loop (walk-under) and the stairs up to it.
+D['buildings']+=[
+ {'n':None,'h':6.6,'roof':1,'s':[],'o':[[197.3,-275.8],[242.3,-299.7],[249.2,-277],[249.9,-267.4],[264.9,-231.4],[269.3,-222.6],[288.9,-186.1],[262.4,-185],[216.6,-271.6]]},
+ {'n':None,'h':5,'s':[],'o':[[303.3,-192.5],[314.7,-171.6],[310.3,-169.2],[298.9,-190.1]]},
+]
+# The Rose Garden Parkade is underground: only its stair pavilion stands above the garden's plaza.
+for b in D['buildings']:
+    if b.get('c')=='PARR':b.update(h=3.2,o=KIOSK,s=[[3.2,KIOSK]])
 D['trees']=json.load(open('trees.json'));D['skyline']=json.load(open('skyline.json'));D['shrubs']=json.load(open('shrubs.json'))
 json.dump(D,open(A+'campus.json','w'),ensure_ascii=False,separators=(',',':'))
 X0,Z0,W,Hh=-560,-540,1240,1300
@@ -37,6 +78,8 @@ for e in json.load(open('props_osm.json'))['elements']:
     if not(-545<x<670 and -520<z<755) or any(s.contains(Pt(x,z)) for s in solid):continue
     props.append([k,x,z]+([float(t['direction'])] if t.get('direction','').replace('.','').isdigit() else []))
 D['props']=props
+# Benches along the Rose Garden's north walk, as in photos
+for u in(-16,-8,8,16):props.append(['bench',round(-383.3+.882*u-.471*13.75,1),round(-353.8-.471*u-.882*13.75,1)])
 # The Chan Centre's drum is missing from the map outline, so it comes from the scan.
 from shapely.ops import unary_union
 from shapely import affinity
@@ -58,7 +101,7 @@ D['buildings']=[b for b in D['buildings'] if b.get('c') not in('CHAN','ULOT')]+[
 # Narrow unnamed links that a path runs beneath are overhead walkways, not walls.
 from shapely.geometry import LineString
 for b in D['buildings']:
-    if b.get('n') or b.get('c') or b.get('roof'):continue
+    if b.get('n') or b.get('c') or b.get('roof') or b.get('s')==[]:continue
     g=Polygon(b['o']).buffer(0);box=g.minimum_rotated_rectangle.exterior.coords
     if min(math.dist(box[0],box[1]),math.dist(box[1],box[2]))>8:continue
     if any(not s and LineString([D['nodes'][x],D['nodes'][y]]).intersection(g).length>.5 for x,y,s in D['edges']):

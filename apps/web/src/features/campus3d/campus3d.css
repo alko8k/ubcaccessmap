@@ -53,6 +53,11 @@
   align-items: flex-start;
 }
 
+/* An open menu covers the map and stamps on narrow screens, not the other way round. */
+.c3-left:has(details[open]) {
+  z-index: 4;
+}
+
 .c3-right {
   top: var(--gap);
   right: var(--gap);
@@ -466,7 +471,8 @@
     max-height: 55svh;
   }
 
-  .c3-label {
+  .c3-label,
+  .c3-weather summary .c3-label {
     display: none;
   }
 

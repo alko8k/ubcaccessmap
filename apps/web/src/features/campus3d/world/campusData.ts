@@ -1,9 +1,12 @@
 import { makeCollider, type Collider } from "./collision.ts";
+import { lowObstacles, roseBushes } from "./layout.ts";
 import { clamp, type Point } from "./math.ts";
+import type { PartName } from "./styles.ts";
 
 /** Part of a building under one roof: its height (or the plane a*x + b*z + c for a pitched roof), outline, and holes. */
 export type Section = [roof: number | [a: number, b: number, c: number], outline: Point[], ...holes: Point[][]];
-export type CampusBuilding = { n: string | null; h: number; o: Point[]; i?: Point[][]; c?: string; roof?: 1; s?: Section[] };
+/** `s` lists the parts, or is empty when landmarks.ts draws it; `m` names the walls of each part. */
+export type CampusBuilding = { n: string | null; h: number; o: Point[]; i?: Point[][]; c?: string; roof?: 1; s?: Section[]; m?: PartName[] };
 export type CampusPath = { k: string; w: number; p: Point[]; n?: string; area?: 1 };
 export type CampusArea = { k: string; o: Point[] };
 /** Where to stand for a building: a mapped entrance, or the side nearest a path. */
@@ -48,7 +51,10 @@ export function buildCampus(file: CampusFile): Campus {
     .map(([x, z, height, radius, conifer]): Tree => ({ x, z, height, radius, conifer: conifer === 1, size: clamp(height / 11, 0.4, 1.7) }))
     .filter((tree) => !collider.buildingAt(tree.x, tree.z));
   collider.addTrunks(trees);
-  return { ...file, trees, links, stepFree: new Set(file.stepFree), collider };
+  const low = lowObstacles();
+  for (const { ring, h } of low.walls) collider.addWalls(ring, h);
+  collider.addRound(low.round);
+  return { ...file, trees, shrubs: roseBushes(file.shrubs), links, stepFree: new Set(file.stepFree), collider };
 }
 
 export async function loadCampus(): Promise<Campus> {

@@ -20,6 +20,9 @@ for a in D['areas']:
     if a['k'] in('wood','garden'):d.polygon([Q(p) for p in a['o']],fill=BED)
 for f in json.load(open('ubcv_landscape_soft.geojson'))['features']:
     t=f['properties']['LSSOFT_TYPE'];poly(f,BED if t in('PlantingBed','OSPlantingBed','Wild','Garden','Farm') else GRASS)
+# UBC maps these two lawns as garden beds
+d.polygon([Q((-383.3+.882*u+.471*v,-353.8-.471*u+.882*v)) for u,v in((-21.5,-14),(21.5,-14),(21.5,16),(13,16),(8,14.6),(3,13.3),(-.2,12.8),(-6,14),(-10,15.6),(-21.5,16.4))],fill=GRASS)
+x,y=Q((-360.3,-299.7));d.ellipse([x-10.5*S,y-10.5*S,x+10.5*S,y+10.5*S],fill=GRASS)
 for f in json.load(open('ubcv_landscape_hard.geojson'))['features']:
     poly(f,ROAD if f['properties']['LSHARD_TYPE'] in('Driveway','Parking','Road') else PAVE)
 for a in D['areas']:
@@ -40,5 +43,8 @@ for p in D['paths']:
     if p['k'] in R:path(p,ROAD)
 for a in D['areas']:
     if a['k']=='water':d.polygon([Q(p) for p in a['o']],fill=BED)
+# The paved circle and cross walks between the Rose Garden's beds
+x,y=Q((-383.3,-353.8));d.ellipse([x-5.6*S,y-5.6*S,x+5.6*S,y+5.6*S],fill=PAVE)
+for a,b in(((-22,0),(22,0)),((0,-13),(0,11.5))):d.line([Q((-383.3+.882*u+.471*v,-353.8-.471*u+.882*v)) for u,v in(a,b)],fill=PAVE,width=int(3.4*S))
 im=im.resize((W*2,H*2),Image.LANCZOS);im.save('ground.webp',quality=82,method=6);im.resize((W,H)).save('ground.png')
 import os;print(os.path.getsize('ground.webp'))

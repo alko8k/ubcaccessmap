@@ -22,20 +22,20 @@ export function makeCollider(buildings: CampusBuilding[]) {
   };
   const near = <T,>(grid: Map<string, T[]>, x: number, z: number) => grid.get(`${cell(x)},${cell(z)}`) ?? [];
 
+  function addWalls(ring: Point[], h: number) {
+    ring.forEach((a, k) => {
+      const b = ring[(k + 1) % ring.length];
+      const wall = { a, b, h };
+      for (let i = cell(Math.min(a[0], b[0]) - REACH); i <= cell(Math.max(a[0], b[0]) + REACH); i++) {
+        for (let j = cell(Math.min(a[1], b[1]) - REACH); j <= cell(Math.max(a[1], b[1]) + REACH); j++) put(walls, i, j, wall);
+      }
+    });
+  }
+
   const solids = buildings
     .filter((building) => !building.roof)
     .map((building) => {
-      for (const ring of [building.o, ...(building.i ?? [])]) {
-        ring.forEach((a, k) => {
-          const b = ring[(k + 1) % ring.length];
-          const wall = { a, b, h: building.h };
-          for (let i = cell(Math.min(a[0], b[0]) - REACH); i <= cell(Math.max(a[0], b[0]) + REACH); i++) {
-            for (let j = cell(Math.min(a[1], b[1]) - REACH); j <= cell(Math.max(a[1], b[1]) + REACH); j++) {
-              put(walls, i, j, wall);
-            }
-          }
-        });
-      }
+      for (const ring of [building.o, ...(building.i ?? [])]) addWalls(ring, building.h);
       const xs = building.o.map((p) => p[0]);
       const zs = building.o.map((p) => p[1]);
       return { building, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
@@ -54,10 +54,18 @@ export function makeCollider(buildings: CampusBuilding[]) {
 
     addTrunks(list: Trunk[]) {
       for (const trunk of list) {
-        for (let i = cell(trunk.x - REACH); i <= cell(trunk.x + REACH); i++) {
-          for (let j = cell(trunk.z - REACH); j <= cell(trunk.z + REACH); j++) put(trunks, i, j, trunk);
+        const reach = REACH + TRUNK * trunk.size;
+        for (let i = cell(trunk.x - reach); i <= cell(trunk.x + reach); i++) {
+          for (let j = cell(trunk.z - reach); j <= cell(trunk.z + reach); j++) put(trunks, i, j, trunk);
         }
       }
+    },
+
+    /** Low walls and hedges: people stop at them, but the camera sees over. */
+    addWalls,
+
+    addRound(list: { at: Point; radius: number }[]) {
+      this.addTrunks(list.map(({ at, radius }) => ({ x: at[0], z: at[1], size: radius / TRUNK })));
     },
 
     /** Moves a circle, sliding along whatever it hits. */

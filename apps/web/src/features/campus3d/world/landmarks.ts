@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { weathered, type Atmosphere } from "./atmosphere.ts";
+import { weathered, type Atmosphere, type Weathering } from "./atmosphere.ts";
 import type { Campus } from "./campusData.ts";
 import { tinted } from "./geometry.ts";
+import { NOISE } from "./glsl.ts";
 import { nearestOnSegment, type Point } from "./math.ts";
-
-const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) => tinted(new THREE.BoxGeometry(w, h, d).translate(x, y, z), color);
+import { addExchange } from "./exchange.ts";
+import { addRoseGarden } from "./roseGarden.ts";
+import { box, outline, place, slab, type Bits, type Shape } from "./shapes.ts";
 
 /** Four white dials showing the real time on campus. */
 function makeDials(half: number, y: number, radius: number) {
@@ -107,15 +109,6 @@ const PALE_STONE = "#b3b0a8";
 const OAK = "#6b4526";
 const LEAD = "#30373b";
 
-type Shape = THREE.BufferGeometry;
-type Bits = { solid: Shape[]; glass: Shape[] };
-
-/** Moves shapes built around the origin (x along a wall, z out of it) to a spot on a wall. */
-function place(bits: Bits, into: Bits, at: Point, out: Point) {
-  const turn = Math.atan2(out[0], out[1]);
-  for (const key of ["solid", "glass"] as const) for (const shape of bits[key]) into[key].push(shape.rotateY(turn).translate(at[0], 0, at[1]));
-}
-
 /** A pointed gothic arch, `wide` across, springing at `spring` and peaking at `peak`. */
 function arch(wide: number, foot: number, spring: number, peak: number) {
   const shape = new THREE.Shape();
@@ -128,8 +121,6 @@ function arch(wide: number, foot: number, spring: number, peak: number) {
   shape.closePath();
   return shape;
 }
-const outline = (points: Point[]) => new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
-const slab = (shape: THREE.Shape, thick: number, color: string, z: number) => tinted(new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, z), color);
 function archway(wide: number, foot: number, spring: number, peak: number, rim: number, z: number) {
   const outer = arch(wide + rim * 2, foot, spring, peak + rim * 1.3);
   outer.holes.push(new THREE.Path(arch(wide, foot, spring, peak).getPoints(10)));
@@ -228,8 +219,54 @@ function addNest(into: Bits) {
   place(bits, into, [118.6, -57.4], [0.885, -0.466]);
 }
 
+/** Painted parts with the streaks and speckle of real stone, concrete, and timber. */
+const stained = (weathering: Weathering) =>
+  weathered(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), weathering, 0.8, "stained", (shader) => {
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSpot = position;");
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vSpot;\n${NOISE}`).replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+      vec2 at = vec2(vSpot.x + vSpot.z, vSpot.y * 0.35 + (vSpot.x - vSpot.z) * 0.25);
+      diffuseColor.rgb *= (0.78 + 0.4 * fbm(at * 1.3)) * mix(0.9 + 0.2 * noise(at * 34.0), 1.0, smoothstep(0.01, 0.06, length(fwidth(vSpot))));`,
+    );
+  });
+
+/** Building names in raised white letters over each entrance. */
+function addNames(scene: THREE.Scene, signs: { text: string; at: Point; out: Point }[], { night }: Weathering) {
+  const [WIDE, TALL, ACROSS] = [512, 44, 4];
+  const canvas = document.createElement("canvas").getContext("2d")!;
+  const down = Math.ceil(signs.length / ACROSS);
+  canvas.canvas.width = WIDE * ACROSS;
+  canvas.canvas.height = TALL * down;
+  canvas.fillStyle = "#23282c";
+  canvas.fillRect(0, 0, WIDE * ACROSS, TALL * down);
+  canvas.fillStyle = "#f4f4f1";
+  canvas.textAlign = "center";
+  canvas.textBaseline = "middle";
+  const planes = signs.map(({ text, at, out }, i) => {
+    const [column, row] = [i % ACROSS, Math.floor(i / ACROSS)];
+    let size = 30;
+    do canvas.font = `650 ${size}px "Atkinson Hyperlegible Next Variable", sans-serif`;
+    while (canvas.measureText(text).width > WIDE - 24 && size-- > 12);
+    canvas.fillText(text, (column + 0.5) * WIDE, (row + 0.54) * TALL);
+    const plane = new THREE.PlaneGeometry(5.4, 0.46);
+    const uv = plane.attributes.uv;
+    for (let k = 0; k < 4; k++) uv.setXY(k, (column + uv.getX(k)) / ACROSS, 1 - (row + 1 - uv.getY(k)) / down);
+    return plane.translate(0, 3.42, 2.02).rotateY(Math.atan2(out[0], out[1])).translate(at[0], 0, at[1]);
+  });
+  const map = new THREE.CanvasTexture(canvas.canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const material = new THREE.MeshStandardMaterial({ map, roughness: 0.6, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0 });
+  scene.add(new THREE.Mesh(mergeGeometries(planes), material));
+  return () => {
+    material.emissiveIntensity = night.value * 0.8;
+  };
+}
+
 /** A way in at each washroom building, on the wall nearest its door on the map. */
 function addEntrances(into: Bits, campus: Campus) {
+  const signs: { text: string; at: Point; out: Point }[] = [];
   for (const door of campus.doors) {
     let best = { distance: Infinity, x: 0, z: 0, out: [0, 1] as Point };
     for (const building of campus.buildings) {
@@ -255,7 +292,10 @@ function addEntrances(into: Bits, campus: Campus) {
     if (old) {
       bits.solid.push(archway(3, 0, 2.7, 4.1, 0.55, 0.05), slab(arch(3, 0, 2.7, 4.1), 0.1, OAK, 0.1));
     } else {
-      bits.solid.push(box(3.9, 3.05, 0.3, 0, 1.52, 0.1, "#2c3033"), box(4.6, 0.22, 2, 0, 3.2, 0.95, "#6d7276"));
+      bits.solid.push(box(3.9, 3.05, 0.3, 0, 1.52, 0.1, "#2c3033"), box(5.6, 0.24, 2, 0, 3.12, 0.95, "#6d7276"), box(5.6, 0.52, 0.12, 0, 3.42, 1.95, "#23282c"));
+      for (const x of [-2.5, 2.5]) bits.solid.push(box(0.12, 3.05, 0.12, x, 1.52, 1.8, "#4a5054"));
+      const name = campus.buildings.find((building) => building.c === door.code)?.n;
+      if (name) signs.push({ text: name, at: [best.x, best.z], out: best.out });
       bits.glass.push(new THREE.PlaneGeometry(3.6, 2.85).translate(0, 1.46, 0.27));
       for (const x of [-1.8, -0.9, 0, 0.9, 1.8]) bits.solid.push(box(0.09, 2.95, 0.1, x, 1.48, 0.29, "#454b4f"));
       for (const x of [-0.12, 0.12]) bits.solid.push(box(0.04, 0.7, 0.06, x, 1.15, 0.37, "#c9cdd0"));
@@ -263,6 +303,7 @@ function addEntrances(into: Bits, campus: Campus) {
     }
     place(bits, into, [best.x, best.z], best.out);
   }
+  return signs;
 }
 
 export function addLandmarks(scene: THREE.Scene, campus: Campus, atmosphere: Atmosphere) {
@@ -271,10 +312,16 @@ export function addLandmarks(scene: THREE.Scene, campus: Campus, atmosphere: Atm
   addBarber(bits);
   addKoerner(bits);
   addNest(bits);
-  addEntrances(bits, campus);
-  const solid = new THREE.Mesh(mergeGeometries(bits.solid), weathered(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), weathering, 0.8, "props"));
+  addExchange(bits);
+  addRoseGarden(scene, bits, weathering);
+  const setNames = addNames(scene, addEntrances(bits, campus), weathering);
+  const solid = new THREE.Mesh(mergeGeometries(bits.solid), stained(weathering));
   solid.castShadow = solid.receiveShadow = true;
-  const panes = bits.glass.map((shape) => (shape.index ? shape.toNonIndexed() : shape));
+  const panes = bits.glass.map((shape) => {
+    const pane = shape.index ? shape.toNonIndexed() : shape;
+    for (const name of ["uv", "color"]) pane.deleteAttribute(name);
+    return pane;
+  });
   const glassMaterial = new THREE.MeshStandardMaterial({ color: "#7fa3ae", roughness: 0.05, metalness: 0.88, side: THREE.DoubleSide, emissive: "#ffcf8f", emissiveIntensity: 0 });
   const glass = new THREE.Mesh(mergeGeometries(panes), glassMaterial);
   glass.receiveShadow = true;
@@ -283,5 +330,6 @@ export function addLandmarks(scene: THREE.Scene, campus: Campus, atmosphere: Atm
   return (darkness: number) => {
     glassMaterial.emissiveIntensity = darkness * 0.42;
     setClock?.(darkness);
+    setNames();
   };
 }
