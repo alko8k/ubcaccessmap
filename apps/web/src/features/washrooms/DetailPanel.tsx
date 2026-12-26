@@ -37,16 +37,17 @@ export function DetailPanel({ washroomId, onClose, onDismiss, onNeedAuth }: Prop
   usePanel(panelRef, washroomId, onClose);
   const queryClient = useQueryClient();
   const detailQuery = useQuery({
-    queryKey: ["washroom", washroomId],
+    queryKey: ["washroom", washroomId, user?.id ?? null],
     queryFn: () => fetchWashroom(washroomId),
   });
-  const [rating, setRating] = useState<UpsertRatingInput>({
+  const [draft, setRating] = useState<UpsertRatingInput>();
+  const rating: UpsertRatingInput = draft ?? detailQuery.data?.viewerRating ?? {
     cleanliness: 3,
     privacy: 3,
     availability: 3,
     overall: 3,
     tags: [],
-  });
+  };
   const [reportMessage, setReportMessage] = useState("");
   const [reportType, setReportType] = useState("incorrect_access");
 

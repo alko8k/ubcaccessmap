@@ -1,3 +1,4 @@
+import { MAX_SEARCH_LENGTH } from "@ubc-access-map/shared";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { activeFilterCount, defaultFilters, type FilterState } from "../../lib/filters.ts";
 
@@ -28,6 +29,7 @@ export function FilterBar({ filters, onChange }: Props) {
         <input
           id="campus-search"
           type="search"
+          maxLength={MAX_SEARCH_LENGTH}
           value={filters.q}
           placeholder="Search buildings, e.g. Nest or IBLC"
           autoComplete="off"

@@ -7,7 +7,6 @@ import { toWashroomSummary } from "../lib/serialize.js";
 const washroomInclude = {
   building: true,
   attributes: true,
-  ratings: true,
 } as const;
 
 export function mapRouter(prisma: PrismaClient) {
@@ -71,9 +70,7 @@ export function mapRouter(prisma: PrismaClient) {
               : {}),
           },
           include: {
-            washrooms: {
-              select: { rankLetter: true },
-            },
+            _count: { select: { washrooms: true } },
           },
         }),
         prisma.washroom.findMany({
@@ -82,7 +79,13 @@ export function mapRouter(prisma: PrismaClient) {
         }),
       ]);
 
-      const matchingBuildingIds = new Set(washrooms.map((washroom) => washroom.buildingId));
+      // Keep total counts for the panel, but only rank rooms matching the filters.
+      const ranksByBuilding = new Map<string, Array<string | null>>();
+      for (const room of washrooms) {
+        const ranks = ranksByBuilding.get(room.buildingId) ?? [];
+        ranks.push(room.rankLetter);
+        ranksByBuilding.set(room.buildingId, ranks);
+      }
       const hasWashroomFilter =
         Boolean(query.rank) ||
         Boolean(query.genderType) ||
@@ -90,7 +93,7 @@ export function mapRouter(prisma: PrismaClient) {
         Boolean(query.stepFreeBuildingAccess);
 
       const visibleBuildings: BuildingSummary[] = buildings
-        .filter((building) => !hasWashroomFilter || matchingBuildingIds.has(building.id))
+        .filter((building) => !hasWashroomFilter || ranksByBuilding.has(building.id))
         .map((building) => ({
           id: building.id,
           sourceId: building.sourceId,
@@ -102,8 +105,8 @@ export function mapRouter(prisma: PrismaClient) {
           heightM: building.heightM,
           stepFreeAccess: building.stepFreeAccess,
           hours: building.hours,
-          washroomCount: building.washrooms.length,
-          bestRank: bestRank(building.washrooms.map((washroom) => washroom.rankLetter)),
+          washroomCount: building._count.washrooms,
+          bestRank: bestRank(ranksByBuilding.get(building.id) ?? []),
         }));
 
       response.status(200).json({

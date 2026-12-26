@@ -3,7 +3,7 @@ import type { PrismaClient } from "@prisma/client";
 import { upsertRatingSchema } from "@ubc-access-map/shared";
 import type { Env } from "../env.js";
 import { badRequest, notFound } from "../errors.js";
-import { refreshWashroomRank } from "../lib/refreshRank.js";
+import { saveRating } from "../lib/saveRating.js";
 import { toWashroomDetail } from "../lib/serialize.js";
 import { createRateLimiter } from "../middleware/rateLimit.js";
 import { requireUser } from "../middleware/session.js";
@@ -59,29 +59,15 @@ export function washroomRouter(prisma: PrismaClient, env: Env) {
         throw notFound("That washroom is not in the directory yet.");
       }
 
-      await ratingLimiter(request.user!.id);
-      await prisma.rating.upsert({
-        where: {
-          userId_washroomId: {
-            userId: request.user!.id,
-            washroomId: washroom.id,
-          },
-        },
-        update: parsed.data,
-        create: {
-          userId: request.user!.id,
-          washroomId: washroom.id,
-          ...parsed.data,
-        },
-      });
-
-      await prisma.$transaction((tx) => refreshWashroomRank(tx, washroom.id));
+      const userId = request.user!.id;
+      await ratingLimiter(userId);
+      await saveRating(prisma, userId, washroom.id, parsed.data);
       const detailed = await prisma.washroom.findUniqueOrThrow({
         where: { id: washroom.id },
         include: washroomInclude,
       });
 
-      response.status(200).json(toWashroomDetail(detailed, request.user!.id));
+      response.status(200).json(toWashroomDetail(detailed, userId));
     } catch (error) {
       next(error);
     }

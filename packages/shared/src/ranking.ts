@@ -48,7 +48,7 @@ function letterForScore(score: number): RankLetter {
   return "D";
 }
 
-function confidenceForCount(voteCount: number): RankSummary["confidence"] {
+export function confidenceForCount(voteCount: number): RankSummary["confidence"] {
   if (voteCount === 0) return "none";
   if (voteCount < 5) return "low";
   if (voteCount < 15) return "medium";

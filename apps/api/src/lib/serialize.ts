@@ -2,6 +2,8 @@ import type { Prisma } from "@prisma/client";
 import {
   ACCESSIBILITY_KEYS,
   aggregateScores,
+  confidenceForCount,
+  rankLetterSchema,
   type WashroomDetail,
   type WashroomSummary,
 } from "@ubc-access-map/shared";
@@ -14,7 +16,9 @@ type WashroomWithRelations = Prisma.WashroomGetPayload<{
   };
 }>;
 
-function attributeMap(washroom: WashroomWithRelations) {
+type SummaryRow = Omit<WashroomWithRelations, "ratings">;
+
+function attributeMap(washroom: SummaryRow) {
   // Postgres returns edited rows last, so put the facts back in a fixed order.
   const position = ({ key }: { key: string }) => (ACCESSIBILITY_KEYS as readonly string[]).indexOf(key);
   const ordered = washroom.attributes.slice().sort((left, right) => position(left) - position(right));
@@ -28,9 +32,7 @@ function attributeMap(washroom: WashroomWithRelations) {
   }));
 }
 
-export function toWashroomSummary(washroom: WashroomWithRelations): WashroomSummary {
-  const rank = aggregateScores(washroom.ratings);
-
+export function toWashroomSummary(washroom: SummaryRow): WashroomSummary {
   return {
     id: washroom.id,
     buildingId: washroom.buildingId,
@@ -43,10 +45,10 @@ export function toWashroomSummary(washroom: WashroomWithRelations): WashroomSumm
     hours: washroom.hours,
     latitude: washroom.building.centroidLat,
     longitude: washroom.building.centroidLng,
-    voteCount: rank.voteCount,
-    bayesianScore: rank.bayesianScore,
-    rankLetter: rank.rankLetter,
-    confidence: rank.confidence,
+    voteCount: washroom.voteCount,
+    bayesianScore: washroom.bayesianScore,
+    rankLetter: rankLetterSchema.safeParse(washroom.rankLetter).data ?? null,
+    confidence: confidenceForCount(washroom.voteCount),
     attributes: attributeMap(washroom),
   };
 }

@@ -1,4 +1,4 @@
-import { UBC_CAMPUS, type MapQuery } from "@ubc-access-map/shared";
+import { MAX_SEARCH_LENGTH, UBC_CAMPUS, type MapQuery } from "@ubc-access-map/shared";
 
 export type FilterState = {
   q: string;
@@ -34,7 +34,7 @@ export function activeFilterCount(filters: FilterState): number {
 export function filtersFromSearch(search: string): FilterState {
   const params = new URLSearchParams(search);
   return {
-    q: params.get("q") ?? "",
+    q: (params.get("q") ?? "").slice(0, MAX_SEARCH_LENGTH),
     rank: (params.get("rank") as FilterState["rank"]) ?? "",
     genderType: (params.get("genderType") as FilterState["genderType"]) ?? "",
     stepFreeBuildingAccess: params.get("stepFree") === "1",
