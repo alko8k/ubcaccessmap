@@ -16,6 +16,7 @@
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
     "@tanstack/react-query": "^5.90.2",
     "@ubc-access-map/shared": "*",
+    "@vercel/analytics": "^2.0.1",
     "lucide-react": "^1.59.0",
     "maplibre-gl": "^5.24.2",
     "react": "^19.2.8",
