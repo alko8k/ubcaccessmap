@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import "dotenv/config";
 import { PrismaClient, type FactState, type GenderType, type Prisma } from "@prisma/client";
 import { ACCESSIBILITY_KEYS, BUILDING_SOURCE_URL } from "@ubc-access-map/shared";
@@ -859,7 +860,6 @@ async function seed() {
       footprint,
       sourceUrl: BUILDING_SOURCE_URL,
       stepFreeAccess: building.stepFreeAccess,
-      hours: building.hours,
     };
 
     /*
@@ -872,9 +872,12 @@ async function seed() {
     });
 
     const saved = existing
-      ? await prisma.building.update({ where: { id: existing.id }, data: shared })
+      ? await prisma.building.update({
+          where: { id: existing.id },
+          data: { ...shared, hours: existing.hours ?? building.hours },
+        })
       : await prisma.building.create({
-          data: { ...shared, sourceId: building.sourceId },
+          data: { ...shared, sourceId: building.sourceId, hours: building.hours },
         });
 
     /*
@@ -941,6 +944,15 @@ async function seed() {
       }
     }
   }
+
+  // On a fresh database, migrations run before any buildings exist. Replay
+  // the same idempotent statement after the building import and curated seed.
+  const directory = new URL(
+    "./migrations/20261226000000_ubc_inclusive_washrooms/migration.sql",
+    import.meta.url,
+  );
+  // Fixed, version-controlled SQL only. No runtime values are interpolated.
+  await prisma.$executeRawUnsafe(await readFile(directory, "utf8"));
 
   console.log(
     `Seeded ${buildings.length} buildings (${realFootprints} with real UBC footprints) and their curated washrooms.`,
