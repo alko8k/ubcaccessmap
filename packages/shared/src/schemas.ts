@@ -47,12 +47,14 @@ export const sessionUserSchema = z.object({
 
 export type SessionUser = z.infer<typeof sessionUserSchema>;
 
+export const MAX_SEARCH_LENGTH = 80;
+
 export const boundsQuerySchema = z.object({
   west: z.coerce.number(),
   south: z.coerce.number(),
   east: z.coerce.number(),
   north: z.coerce.number(),
-  q: z.string().trim().max(80).optional(),
+  q: z.string().trim().max(MAX_SEARCH_LENGTH).optional(),
   rank: rankLetterSchema.optional(),
   genderType: genderTypeSchema.optional(),
   stepFreeBuildingAccess: factStateSchema.optional(),
@@ -153,7 +155,7 @@ export const upsertRatingSchema = z.object({
   privacy: z.number().int().min(1).max(5),
   availability: z.number().int().min(1).max(5),
   overall: z.number().int().min(1).max(5),
-  tags: z.array(ratingTagSchema).max(6).default([]),
+  tags: z.array(ratingTagSchema).max(RATING_TAGS.length).default([]),
 });
 
 export type UpsertRatingInput = z.infer<typeof upsertRatingSchema>;

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import "dotenv/config";
 import { PrismaClient, type FactState, type GenderType, type Prisma } from "@prisma/client";
 import { ACCESSIBILITY_KEYS, BUILDING_SOURCE_URL } from "@ubc-access-map/shared";
@@ -30,7 +31,7 @@ async function loadFootprints(): Promise<Map<string, Footprint>> {
     for (const feature of collection.features) {
       const code = feature.properties.BLDG_CODE;
       if (code && feature.geometry) {
-        byCode.set(code, feature.geometry);
+        byCode.set(code === "GWHB" ? "MIHB" : code, feature.geometry);
       }
     }
   } catch (error) {
@@ -702,14 +703,14 @@ const buildings: BuildingSeed[] = [
   },
 {
     sourceId: "seed-GWHB",
-    name: "Gateway Health Building",
-    code: "GWHB",
+    name: "MacIsaac Health Building",
+    code: "MIHB",
     west: -123.247088,
     south: 49.266327,
     east: -123.24592,
     north: 49.267174,
     stepFreeAccess: "yes",
-    hours: "Building hours not recorded.",
+    hours: "Mon–Fri 07:30–22:00, Sat 08:30–19:00, Sun 08:30–22:00",
     washrooms: [
       {
         name: "Main floor all-gender stalls",
@@ -859,7 +860,6 @@ async function seed() {
       footprint,
       sourceUrl: BUILDING_SOURCE_URL,
       stepFreeAccess: building.stepFreeAccess,
-      hours: building.hours,
     };
 
     /*
@@ -872,9 +872,12 @@ async function seed() {
     });
 
     const saved = existing
-      ? await prisma.building.update({ where: { id: existing.id }, data: shared })
+      ? await prisma.building.update({
+          where: { id: existing.id },
+          data: { ...shared, hours: existing.hours ?? building.hours },
+        })
       : await prisma.building.create({
-          data: { ...shared, sourceId: building.sourceId },
+          data: { ...shared, sourceId: building.sourceId, hours: building.hours },
         });
 
     /*
@@ -941,6 +944,15 @@ async function seed() {
       }
     }
   }
+
+  // On a fresh database, migrations run before any buildings exist. Replay
+  // the same idempotent statement after the building import and curated seed.
+  const directory = new URL(
+    "./migrations/20261226000000_ubc_inclusive_washrooms/migration.sql",
+    import.meta.url,
+  );
+  // Fixed, version-controlled SQL only. No runtime values are interpolated.
+  await prisma.$executeRawUnsafe(await readFile(directory, "utf8"));
 
   console.log(
     `Seeded ${buildings.length} buildings (${realFootprints} with real UBC footprints) and their curated washrooms.`,

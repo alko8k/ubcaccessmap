@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { ChevronRight, MapPinOff, X } from "lucide-react";
@@ -37,9 +38,17 @@ export function HomePage() {
   const [hoveredBuildingId, setHoveredBuildingId] = useState<string | null>(null);
   useDocumentTitle();
 
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const [searchText, setSearchText] = useState(filters.q);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearchText(filters.q), 300);
+    return () => window.clearTimeout(timer);
+  }, [filters.q]);
+
+  const queryString = mapQueryString({ ...filters, q: searchText });
   const mapQuery = useQuery({
-    queryKey: ["map", mapQueryString(filters)],
-    queryFn: () => fetchMap(mapQueryString(filters)),
+    queryKey: ["map", queryString],
+    queryFn: () => fetchMap(queryString),
   });
 
   function updateFilters(next: typeof filters) {
@@ -50,7 +59,7 @@ export function HomePage() {
     if (selectedId) {
       search.set("washroom", selectedId);
     }
-    setParams(search);
+    setParams(search, { replace: next.q !== filters.q });
   }
 
   /*
@@ -114,13 +123,13 @@ export function HomePage() {
     .join(" and ");
 
   // Rows animate in when the results change, but not on the first paint.
-  const resultsKey = mapQueryString(filters);
+  const resultsKey = queryString;
   const [firstResultsKey] = useState(resultsKey);
   const refreshed = resultsKey !== firstResultsKey;
 
   const panel = selectedId ? (
     <DetailPanel
-      key={selectedId}
+      key={JSON.stringify([selectedId, user?.id])}
       washroomId={selectedId}
       onClose={clearWashroom}
       onDismiss={clearBuilding}
@@ -169,7 +178,15 @@ export function HomePage() {
 
   return (
     <div className={panel ? "map-page has-panel" : "map-page"}>
-      <a className="skip-link" href="#results">
+      <a
+        className="skip-link"
+        href="#results"
+        onClick={(event) => {
+          event.preventDefault();
+          flushSync(() => setSheetExpanded(true));
+          resultsRef.current?.focus({ preventScroll: true });
+        }}
+      >
         Skip to results
       </a>
       <h1 className="sr-only">Find a washroom on campus</h1>
@@ -183,7 +200,7 @@ export function HomePage() {
         onSelectBuilding={selectBuilding}
         hoveredBuildingId={hoveredBuildingId}
         onHoverBuilding={setHoveredBuildingId}
-        searchQuery={filters.q}
+        searchQuery={searchText}
         onLocateError={setLocateMessage}
       />
 
@@ -199,7 +216,7 @@ export function HomePage() {
           onExpandedChange={setSheetExpanded}
           peek={resultsHeader}
         >
-          <div id="results">
+          <div id="results" ref={resultsRef} tabIndex={-1}>
             {mapQuery.isLoading && (
               <ul className="result-list" aria-label="Loading washrooms">
                 {[0, 1, 2, 3, 4].map((row) => (
