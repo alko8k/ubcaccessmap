@@ -44,13 +44,13 @@ const EXCLUDED_MANAGERS = new Set(["SHHS", "Private", "Non-UBC"]);
 const EXCLUDED_USAGES = new Set(["Housing", "StudentHousing", "Operations"]);
 
 /*
- * Buildings the published snapshot has not caught up with. The Gateway Health
+ * Buildings the published snapshot has not caught up with. The MacIsaac Health
  * Building (Kinesiology, Nursing, and the health clinics) is still flagged
  * Unoccupied with no occupancy date, but it is open and in use, so the state
  * check would otherwise keep it off the map. Remove an entry once the upstream
  * dataset marks it Occupied.
  */
-const OPEN_DESPITE_STALE_STATE = new Set(["GWHB"]);
+const OPEN_DESPITE_STALE_STATE = new Set(["GWHB", "MIHB"]);
 
 /*
  * Residence commonsblocks, admitted despite the SHHS rule.
@@ -110,7 +110,8 @@ async function importBuildings() {
 
   for (const feature of collection.features) {
     const sourceId = feature.properties.BLDG_UID;
-    const name = feature.properties.NAME;
+    const macIsaac = sourceId === "VBL10442" || feature.properties.BLDG_CODE === "GWHB";
+    const name = macIsaac ? "MacIsaac Health Building" : feature.properties.NAME;
     const geometry = feature.geometry;
     if (!sourceId || !name || !geometry) {
       continue;
@@ -125,7 +126,7 @@ async function importBuildings() {
       continue;
     }
 
-    const code = feature.properties.BLDG_CODE ?? null;
+    const code = macIsaac ? "MIHB" : feature.properties.BLDG_CODE ?? null;
     const shared = {
       name,
       centroidLat: round(centroid.lat),

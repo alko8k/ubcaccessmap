@@ -1,4 +1,5 @@
 // Preview only. Serve a frozen public directory without connecting to any database.
+import { buildingAliasCodes } from "../apps/api/src/lib/buildingAliases.js";
 import express from "express";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,10 +22,11 @@ app.get("/api/map", (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: "Invalid map filters." });
   const q = parsed.data;
   const text = q.q?.toLowerCase() ?? "";
+  const aliases = buildingAliasCodes(text);
   const candidates = buildings.filter(b =>
     b.centroidLat >= q.south && b.centroidLat <= q.north &&
     b.centroidLng >= q.west && b.centroidLng <= q.east &&
-    (b.name.toLowerCase().includes(text) || b.code?.toLowerCase().includes(text)) &&
+    (b.name.toLowerCase().includes(text) || b.code?.toLowerCase().includes(text) || aliases.includes(b.code ?? "")) &&
     (!q.stepFreeBuildingAccess || q.stepFreeBuildingAccess === b.stepFreeAccess)
   );
   const ids = new Set(candidates.map(b => b.id));

@@ -31,7 +31,7 @@ async function loadFootprints(): Promise<Map<string, Footprint>> {
     for (const feature of collection.features) {
       const code = feature.properties.BLDG_CODE;
       if (code && feature.geometry) {
-        byCode.set(code, feature.geometry);
+        byCode.set(code === "GWHB" ? "MIHB" : code, feature.geometry);
       }
     }
   } catch (error) {
@@ -703,14 +703,14 @@ const buildings: BuildingSeed[] = [
   },
 {
     sourceId: "seed-GWHB",
-    name: "Gateway Health Building",
-    code: "GWHB",
+    name: "MacIsaac Health Building",
+    code: "MIHB",
     west: -123.247088,
     south: 49.266327,
     east: -123.24592,
     north: 49.267174,
     stepFreeAccess: "yes",
-    hours: "Building hours not recorded.",
+    hours: "Mon–Fri 07:30–22:00, Sat 08:30–19:00, Sun 08:30–22:00",
     washrooms: [
       {
         name: "Main floor all-gender stalls",

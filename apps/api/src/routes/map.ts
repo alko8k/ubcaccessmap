@@ -1,8 +1,20 @@
+import { buildingAliasCodes } from "../lib/buildingAliases.js";
 import { Router } from "express";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { boundsQuerySchema, type BuildingSummary } from "@ubc-access-map/shared";
 import { badRequest } from "../errors.js";
 import { toWashroomSummary } from "../lib/serialize.js";
+
+function buildingMatch(q: string): Prisma.BuildingWhereInput {
+  const aliases = buildingAliasCodes(q);
+  return {
+    OR: [
+      { name: { contains: q, mode: "insensitive" } },
+      { code: { contains: q, mode: "insensitive" } },
+      ...(aliases.length ? [{ code: { in: aliases } }] : []),
+    ],
+  };
+}
 
 const washroomInclude = {
   building: true,
@@ -35,14 +47,7 @@ export function mapRouter(prisma: PrismaClient) {
           ...(query.stepFreeBuildingAccess
             ? { stepFreeAccess: query.stepFreeBuildingAccess }
             : {}),
-          ...(query.q
-            ? {
-                OR: [
-                  { name: { contains: query.q, mode: "insensitive" } },
-                  { code: { contains: query.q, mode: "insensitive" } },
-                ],
-              }
-            : {}),
+          ...(query.q ? buildingMatch(query.q) : {}),
         },
         ...(query.genderType ? { genderType: query.genderType } : {}),
         ...(query.rank ? { rankLetter: query.rank } : {}),
@@ -60,14 +65,7 @@ export function mapRouter(prisma: PrismaClient) {
           where: {
             centroidLng: { gte: query.west, lte: query.east },
             centroidLat: { gte: query.south, lte: query.north },
-            ...(query.q
-              ? {
-                  OR: [
-                    { name: { contains: query.q, mode: "insensitive" } },
-                    { code: { contains: query.q, mode: "insensitive" } },
-                  ],
-                }
-              : {}),
+            ...(query.q ? buildingMatch(query.q) : {}),
           },
           include: {
             _count: { select: { washrooms: true } },
@@ -128,12 +126,7 @@ export function mapRouter(prisma: PrismaClient) {
 
       const [buildings, washrooms] = await Promise.all([
         prisma.building.findMany({
-          where: {
-            OR: [
-              { name: { contains: q, mode: "insensitive" } },
-              { code: { contains: q, mode: "insensitive" } },
-            ],
-          },
+          where: buildingMatch(q),
           take: 8,
           include: { washrooms: { select: { rankLetter: true } } },
         }),
@@ -141,8 +134,7 @@ export function mapRouter(prisma: PrismaClient) {
           where: {
             OR: [
               { name: { contains: q, mode: "insensitive" } },
-              { building: { name: { contains: q, mode: "insensitive" } } },
-              { building: { code: { contains: q, mode: "insensitive" } } },
+              { building: buildingMatch(q) },
             ],
           },
           take: 8,
