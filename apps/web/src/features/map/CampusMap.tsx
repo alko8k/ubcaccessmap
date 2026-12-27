@@ -438,24 +438,27 @@ export function CampusMap({
       });
     }
 
-    map.on("click", "building-fill", (event) => {
-      const id = event.features?.[0]?.properties?.id;
-      if (typeof id === "string") {
-        onSelectBuildingRef.current(id);
-      }
-    });
+    // Only one of these is visible at a time: the flat shape, or the 3D one.
+    for (const layer of ["building-fill", "building-3d"]) {
+      map.on("click", layer, (event) => {
+        const id = event.features?.[0]?.properties?.id;
+        if (typeof id === "string") {
+          onSelectBuildingRef.current(id);
+        }
+      });
 
-    map.on("mousemove", "building-fill", (event) => {
-      map.getCanvas().style.cursor = "pointer";
-      const id = event.features?.[0]?.properties?.id;
-      if (typeof id === "string" && id !== hoverStateRef.current) {
-        onHoverRef.current(id);
-      }
-    });
-    map.on("mouseleave", "building-fill", () => {
-      map.getCanvas().style.cursor = "";
-      onHoverRef.current(null);
-    });
+      map.on("mousemove", layer, (event) => {
+        map.getCanvas().style.cursor = "pointer";
+        const id = event.features?.[0]?.properties?.id;
+        if (typeof id === "string" && id !== hoverStateRef.current) {
+          onHoverRef.current(id);
+        }
+      });
+      map.on("mouseleave", layer, () => {
+        map.getCanvas().style.cursor = "";
+        onHoverRef.current(null);
+      });
+    }
 
     map.on("click", "washroom-dots", (event) => {
       const id = event.features?.[0]?.properties?.id;
@@ -502,18 +505,6 @@ export function CampusMap({
     }
 
     updateSources(map, buildings, washrooms, selectedWashroomId, selectedBuildingId);
-
-    // The opened building shows its washroom dots instead of its badge.
-    for (const [layer, base] of BADGE_LAYERS) {
-      if (map.getLayer(layer)) {
-        map.setFilter(
-          layer,
-          (selectedBuildingId
-            ? ["all", base, ["!=", ["get", "id"], selectedBuildingId]]
-            : base) as never,
-        );
-      }
-    }
   }, [buildings, washrooms, selectedWashroomId, selectedBuildingId]);
 
   // Mirror the shared hover state onto the map.
@@ -687,6 +678,18 @@ function updateSources(
   const badgeSource = map.getSource("badges") as GeoJSONSource | undefined;
   const labelSource = map.getSource("labels") as GeoJSONSource | undefined;
   if (!buildingSource || !washroomSource || !badgeSource || !labelSource) return;
+
+  // The opened building shows its washroom dots instead of its badge.
+  for (const [layer, base] of BADGE_LAYERS) {
+    if (map.getLayer(layer)) {
+      map.setFilter(
+        layer,
+        (selectedBuildingId
+          ? ["all", base, ["!=", ["get", "id"], selectedBuildingId]]
+          : base) as never,
+      );
+    }
+  }
 
   labelSource.setData({
     type: "FeatureCollection",

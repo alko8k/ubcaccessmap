@@ -1,4 +1,3 @@
-import cors from "cors";
 import cookieParser from "cookie-parser";
 import express from "express";
 import type { PrismaClient } from "@prisma/client";
@@ -26,12 +25,6 @@ export function createApp(deps: AppDeps) {
 
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
-  app.use(
-    cors({
-      origin: deps.env.WEB_ORIGIN,
-      credentials: true,
-    }),
-  );
   app.use(express.json({ limit: "32kb" }));
   app.use(cookieParser());
   app.use(sessionMiddleware(deps.prisma, deps.env));

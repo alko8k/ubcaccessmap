@@ -33,7 +33,7 @@ export async function editWashroom(
     await tx.$queryRaw`SELECT 1 FROM "Washroom" WHERE "id" = ${washroomId} FOR NO KEY UPDATE`;
     const washroom = await tx.washroom.findUnique({
       where: { id: washroomId },
-      include: { attributes: true },
+      include: { attributes: true, building: { select: { stepFreeAccess: true } } },
     });
     if (!washroom) {
       throw notFound("That washroom is not in the directory yet.");
@@ -71,8 +71,24 @@ export async function editWashroom(
         lastVerifiedAt: existing.lastVerifiedAt,
         reportedAt: existing.reportedAt,
       };
-      if (JSON.stringify(from) === JSON.stringify(to)) {
+      const aboutBuilding = key === "stepFreeBuildingAccess";
+      if (
+        JSON.stringify(from) === JSON.stringify(to) &&
+        (!aboutBuilding || washroom.building.stepFreeAccess === value)
+      ) {
         continue;
+      }
+      if (aboutBuilding) {
+        // The step-free filter reads the building, and every washroom in it
+        // shares the fact. Updating the building first makes edits take turns.
+        await tx.building.update({
+          where: { id: washroom.buildingId },
+          data: { stepFreeAccess: value },
+        });
+        await tx.washroomAttribute.updateMany({
+          where: { key, washroom: { buildingId: washroom.buildingId } },
+          data: to,
+        });
       }
       await tx.washroomAttribute.upsert({
         where: { washroomId_key: { washroomId, key } },

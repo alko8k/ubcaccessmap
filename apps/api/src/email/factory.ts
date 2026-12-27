@@ -2,22 +2,18 @@ import type { Env } from "../env.js";
 import type { EmailAdapter } from "./adapter.js";
 import { createMemoryEmailAdapter } from "./memory.js";
 import { createResendEmailAdapter } from "./resend.js";
-import { createSmtpEmailAdapter } from "./smtp.js";
 
 /** Resend only accepts senders on a domain verified in the Resend dashboard. */
 const DEFAULT_RESEND_FROM = "UBC Access Map <noreply@ubcaccessmap.xyz>";
 
 export function isEmailConfigured(env: Env): boolean {
-  return Boolean(env.RESEND_API_KEY || (env.SMTP_USER && env.SMTP_PASS));
+  return Boolean(env.RESEND_API_KEY);
 }
 
 /**
  * Picks the email adapter for the current environment.
  *
- * Resend is used whenever its key is set; SMTP is the alternative. SMTP_FROM is
- * deliberately not reused for Resend, because it is usually a Gmail address.
- *
- * Falls back to the in-memory adapter when neither is configured, so the app
+ * Falls back to the in-memory adapter when Resend has no key, so the app
  * still runs offline and in tests. That adapter logs the link instead of
  * sending it, which is only acceptable outside production — a deployed app
  * that quietly logs sign-in links is a broken login that looks healthy.
@@ -31,24 +27,13 @@ export function createEmailAdapter(env: Env): EmailAdapter {
     return createResendEmailAdapter({ apiKey: env.RESEND_API_KEY, from });
   }
 
-  if (!env.SMTP_USER || !env.SMTP_PASS) {
-    if (env.NODE_ENV === "production") {
-      throw new Error(
-        "RESEND_API_KEY (or SMTP_USER and SMTP_PASS) is required in production: refusing to start with an email adapter that cannot send.",
-      );
-    }
-    console.warn("[email] No email provider is configured. Sign-in links will be logged, not sent.");
-    return createMemoryEmailAdapter();
+  if (env.NODE_ENV === "production") {
+    throw new Error(
+      "RESEND_API_KEY is required in production: refusing to start with an email adapter that cannot send.",
+    );
   }
-
-  console.info(`[email] Sending sign-in links via ${env.SMTP_HOST} as ${env.SMTP_USER}.`);
-  return createSmtpEmailAdapter({
-    host: env.SMTP_HOST,
-    port: env.SMTP_PORT,
-    user: env.SMTP_USER,
-    pass: env.SMTP_PASS,
-    from: env.SMTP_FROM ?? `UBC Access Map <${env.SMTP_USER}>`,
-  });
+  console.warn("[email] No email provider is configured. Sign-in links will be logged, not sent.");
+  return createMemoryEmailAdapter();
 }
 
 /**
@@ -56,7 +41,7 @@ export function createEmailAdapter(env: Env): EmailAdapter {
  *
  * The serverless entry builds its dependencies at module scope, so an eager
  * createEmailAdapter throws during cold start and takes the whole function
- * down with it — including /api/map, /api/search and /api/health, which are
+ * down with it — including /api/map and /api/health, which are
  * public, read-only, and have nothing to do with email. Deferring keeps those
  * serving while an unconfigured provider still fails loudly, on the sign-in
  * request that actually needs it.

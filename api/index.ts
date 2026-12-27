@@ -24,7 +24,7 @@ const env = loadEnv();
 /*
  * The email adapter is built lazily. Constructing it here would throw on cold
  * start whenever email is unconfigured in production, which would take down the
- * public read-only routes (/api/map, /api/search, /api/health) along with
+ * public read-only routes (/api/map, /api/health) along with
  * sign-in. Sign-in still fails loudly on the request that needs email; a
  * warning here keeps the misconfiguration from being silent.
  */

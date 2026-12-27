@@ -3,5 +3,6 @@ const aliases = ["gateway health building", "gwhb", "school of kinesiology", "ma
 
 export function buildingAliasCodes(query: string): string[] {
   const term = query.trim().toLowerCase();
-  return term && aliases.some(alias => alias.includes(term)) ? ["MIHB"] : [];
+  // From the start of a word, so "log" doesn't find "kinesiology".
+  return term.length > 2 && aliases.some(alias => ` ${alias}`.includes(` ${term}`)) ? ["MIHB"] : [];
 }

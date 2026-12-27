@@ -30,7 +30,8 @@ export function spread(washrooms: Spot[]): Map<string, [number, number]> {
         return;
       }
       const angle = (index / cluster.length) * Math.PI * 2;
-      const radius = 0.00006;
+      // Grows with the cluster, so dots stay far enough apart to pick one.
+      const radius = Math.max(0.00006, cluster.length * 0.000011);
       positions.set(id, [
         longitude + Math.cos(angle) * radius,
         latitude + Math.sin(angle) * radius * 0.65,

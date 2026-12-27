@@ -161,6 +161,39 @@ describe.skipIf(!databaseUrl)("moderation against Postgres", () => {
 
   afterAll(() => prisma.$disconnect());
 
+  it("keeps the step-free fact the same for the building, its washrooms, and the filter", async () => {
+    const { buildingId } = await prisma.washroom.findUniqueOrThrow({ where: { id: washroomId } });
+    await prisma.building.update({ where: { id: buildingId }, data: { stepFreeAccess: "yes" } });
+    const row = { key: "stepFreeBuildingAccess", value: "unknown" as const, source: "UBC", confidence: "low" as const };
+    await prisma.washroomAttribute.create({ data: { ...row, washroomId } });
+    const other = await prisma.washroom.create({
+      data: {
+        buildingId, name: "Level 2", floor: "2", directions: "", genderType: "mens",
+        attributes: { create: row },
+      },
+    });
+    const stepFree = async () => {
+      const { body } = await request(app).get(
+        "/api/map?west=-1&south=-1&east=1&north=1&stepFreeBuildingAccess=yes",
+      );
+      return body.washrooms.map(({ id }: { id: string }) => id);
+    };
+
+    expect(await stepFree()).toEqual([washroomId, other.id]);
+    expect((await facts()).stepFreeBuildingAccess).toMatchObject({
+      value: "yes",
+      source: "Building record",
+      lastVerifiedAt: null,
+    });
+
+    const response = await edit({ facts: { ...reported, values: { stepFreeBuildingAccess: "no" } } });
+    expect(response.body.changed).toEqual(["stepFreeBuildingAccess"]);
+    expect(await stepFree()).toEqual([]);
+    const { body } = await request(app).get(`/api/washrooms/${other.id}`);
+    expect(body.buildingStepFreeAccess).toBe("no");
+    expect(body.attributes[0]).toMatchObject({ value: "no", source: reported.source });
+  });
+
   it("corrects a washroom from a report, closes the report, and records the change", async () => {
     const reportId = (await sendReport()).body.id as string;
 

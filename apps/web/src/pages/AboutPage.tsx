@@ -26,13 +26,27 @@ export function AboutPage() {
       </p>
       <h2>Privacy</h2>
       <p>
-        We store a hashed magic-link token and a session cookie. Display names are generated from
-        the email local part. Student numbers and ID images are not collected. Email verification
-        shows affiliation with an allowed UBC domain; it does not prove current enrolment.
+        You can use the map without an account. If you sign in, we store your UBC email address, a
+        display name made from the part before the @, and when you last signed in. We also keep
+        the votes, reports and washrooms you send, linked to your account. Reports and new
+        washrooms are emailed to the site’s admins. Other visitors see only the combined ranks,
+        never who voted.
+      </p>
+      <p>
+        Sign-in links and sessions are stored only in hashed form, and one cookie keeps you signed
+        in. To limit abuse, we keep short-lived counts tied to a hashed email, network address or
+        account. Vercel Web Analytics counts page visits, without your searches or sign-in pages.
+        The site runs on Vercel and Supabase, and sends email through Resend.
+      </p>
+      <p>
+        Student numbers and ID images are not collected. Email verification shows affiliation with
+        an allowed UBC domain; it does not prove current enrolment.
       </p>
       <h2>Credits</h2>
       <p>
-        Building data © UBC Campus and Community Planning, PDDL 1.0. Map tiles © OpenFreeMap,
+        Building data © UBC Campus and Community Planning, PDDL 1.0. Many washrooms come from UBC’s
+        Inclusive Washrooms map. Building hours come from UBC Learning Spaces, UBC Library and
+        individual venues. Map tiles © OpenFreeMap,
         OpenMapTiles, and OpenStreetMap contributors.
       </p>
     </main>

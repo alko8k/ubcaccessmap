@@ -164,6 +164,12 @@ async function importBuildings() {
     upserted += 1;
   }
 
+  // UBC's file normally yields about 148. Far fewer means a bad download, and
+  // the cleanup below would delete every building missing from it.
+  if (keptSourceIds.size < 100) {
+    throw new Error(`Only ${keptSourceIds.size} usable buildings in UBC's file, so nothing was removed.`);
+  }
+
   /*
    * Drop rows from earlier, unfiltered imports. Buildings that carry washrooms
    * are never touched: deleting one cascades to its ratings and reports, and no
