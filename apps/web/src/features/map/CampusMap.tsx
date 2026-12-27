@@ -505,18 +505,6 @@ export function CampusMap({
     }
 
     updateSources(map, buildings, washrooms, selectedWashroomId, selectedBuildingId);
-
-    // The opened building shows its washroom dots instead of its badge.
-    for (const [layer, base] of BADGE_LAYERS) {
-      if (map.getLayer(layer)) {
-        map.setFilter(
-          layer,
-          (selectedBuildingId
-            ? ["all", base, ["!=", ["get", "id"], selectedBuildingId]]
-            : base) as never,
-        );
-      }
-    }
   }, [buildings, washrooms, selectedWashroomId, selectedBuildingId]);
 
   // Mirror the shared hover state onto the map.
@@ -690,6 +678,18 @@ function updateSources(
   const badgeSource = map.getSource("badges") as GeoJSONSource | undefined;
   const labelSource = map.getSource("labels") as GeoJSONSource | undefined;
   if (!buildingSource || !washroomSource || !badgeSource || !labelSource) return;
+
+  // The opened building shows its washroom dots instead of its badge.
+  for (const [layer, base] of BADGE_LAYERS) {
+    if (map.getLayer(layer)) {
+      map.setFilter(
+        layer,
+        (selectedBuildingId
+          ? ["all", base, ["!=", ["get", "id"], selectedBuildingId]]
+          : base) as never,
+      );
+    }
+  }
 
   labelSource.setData({
     type: "FeatureCollection",
