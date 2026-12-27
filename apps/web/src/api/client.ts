@@ -40,10 +40,6 @@ export function fetchMap(search: string) {
   return api<MapPayload>(`/api/map${search}`);
 }
 
-export function searchCampus(q: string) {
-  return api<MapPayload>(`/api/search?q=${encodeURIComponent(q)}`);
-}
-
 export function fetchWashroom(id: string) {
   return api<WashroomDetail>(`/api/washrooms/${id}`);
 }

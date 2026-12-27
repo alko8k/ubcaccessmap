@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import {
   ACCESSIBILITY_KEYS,
+  RATING_TAGS,
   aggregateScores,
   confidenceForCount,
   rankLetterSchema,
@@ -22,7 +23,27 @@ function attributeMap(washroom: SummaryRow) {
   // Postgres returns edited rows last, so put the facts back in a fixed order.
   const position = ({ key }: { key: string }) => (ACCESSIBILITY_KEYS as readonly string[]).indexOf(key);
   const ordered = washroom.attributes.slice().sort((left, right) => position(left) - position(right));
-  return ordered.map((attribute) => ({
+  const { stepFreeAccess } = washroom.building;
+  return ordered.map((attribute) => {
+    // This fact is about the building, and the filter reads the building's
+    // value. Where a washroom's copy disagrees, its source doesn't apply either.
+    if (
+      attribute.key === "stepFreeBuildingAccess" &&
+      stepFreeAccess &&
+      stepFreeAccess !== "unknown" &&
+      stepFreeAccess !== attribute.value
+    ) {
+      return {
+        ...attribute,
+        value: stepFreeAccess,
+        source: "Building record",
+        confidence: "low" as const,
+        lastVerifiedAt: null,
+        reportedAt: null,
+      };
+    }
+    return attribute;
+  }).map((attribute) => ({
     key: attribute.key as (typeof ACCESSIBILITY_KEYS)[number],
     value: attribute.value,
     source: attribute.source,
@@ -95,17 +116,7 @@ export function toWashroomDetail(
           privacy: viewer.privacy,
           availability: viewer.availability,
           overall: viewer.overall,
-          tags: viewer.tags.filter((tag): tag is NonNullable<WashroomDetail["viewerRating"]>["tags"][number] =>
-            [
-              "clean",
-              "private",
-              "usually-available",
-              "well-stocked",
-              "quiet",
-              "busy",
-              "needs-maintenance",
-            ].includes(tag),
-          ),
+          tags: RATING_TAGS.filter((tag) => viewer.tags.includes(tag)),
         }
       : null,
   };

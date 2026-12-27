@@ -77,6 +77,13 @@ export async function approveSubmission(
         },
       },
     });
+    if (facts.stepFreeBuildingAccess) {
+      // Fills a gap only: a community report doesn't overrule a known value.
+      await tx.building.updateMany({
+        where: { id: submission.buildingId, stepFreeAccess: "unknown" },
+        data: { stepFreeAccess: facts.stepFreeBuildingAccess },
+      });
+    }
     await tx.washroomSubmission.update({ where: { id }, data: { washroomId: washroom.id } });
     return washroom.id;
   });

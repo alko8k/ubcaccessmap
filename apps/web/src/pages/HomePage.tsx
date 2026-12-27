@@ -1,6 +1,6 @@
 import { flushSync } from "react-dom";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { ChevronRight, MapPinOff, X } from "lucide-react";
 import { fetchMap } from "../api/client.ts";
@@ -49,6 +49,8 @@ export function HomePage() {
   const mapQuery = useQuery({
     queryKey: ["map", queryString],
     queryFn: () => fetchMap(queryString),
+    // Old results stay up while new ones load, instead of an empty map.
+    placeholderData: keepPreviousData,
   });
 
   function updateFilters(next: typeof filters) {
@@ -125,7 +127,8 @@ export function HomePage() {
   // Rows animate in when the results change, but not on the first paint.
   const resultsKey = queryString;
   const [firstResultsKey] = useState(resultsKey);
-  const refreshed = resultsKey !== firstResultsKey;
+  const updating = mapQuery.isPlaceholderData;
+  const refreshed = resultsKey !== firstResultsKey && !updating;
 
   const panel = selectedId ? (
     <DetailPanel
@@ -152,7 +155,9 @@ export function HomePage() {
     <div className="results-head">
       <div>
         <p className="result-count" aria-live="polite">
-          {mapQuery.isSuccess
+          {mapQuery.isError
+            ? "Couldn’t load washrooms"
+            : mapQuery.isSuccess && !updating
             ? `${washrooms.length}${narrowedBy ? " matching" : ""} washroom${washrooms.length === 1 ? "" : "s"}`
             : "Loading washrooms…"}
         </p>
@@ -200,7 +205,8 @@ export function HomePage() {
         onSelectBuilding={selectBuilding}
         hoveredBuildingId={hoveredBuildingId}
         onHoverBuilding={setHoveredBuildingId}
-        searchQuery={searchText}
+        // Until the new results arrive, there is nothing new to zoom to.
+        searchQuery={updating ? "" : searchText}
         onLocateError={setLocateMessage}
       />
 
@@ -235,7 +241,7 @@ export function HomePage() {
                 </button>
               </div>
             )}
-            {mapQuery.isSuccess && washrooms.length === 0 && (
+            {mapQuery.isSuccess && !updating && washrooms.length === 0 && (
               <div className="empty-state">
                 <MapPinOff aria-hidden="true" size={28} />
                 <p>
@@ -252,7 +258,8 @@ export function HomePage() {
             )}
             {washrooms.length > 0 && (
               <ul
-                key={resultsKey}
+                key={updating ? "updating" : resultsKey}
+                aria-busy={updating}
                 className={refreshed ? "result-list is-refreshed" : "result-list"}
                 onMouseLeave={() => setHoveredBuildingId(null)}
               >

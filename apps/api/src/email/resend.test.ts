@@ -10,8 +10,6 @@ const env: Env = {
   API_ORIGIN: "https://example.com",
   SESSION_SECRET: "test-session-secret",
   ADMIN_EMAILS: "",
-  SMTP_HOST: "smtp.gmail.com",
-  SMTP_PORT: 465,
   RESEND_API_KEY: "re_test_key",
   COOKIE_SECURE: true,
 };
@@ -46,15 +44,10 @@ describe("sending sign-in links through Resend", () => {
     expect(body.html).toContain(message.verifyUrl);
   });
 
-  it("is preferred over SMTP, and never reuses the SMTP sender address", async () => {
+  it("sends from the site’s own domain by default", async () => {
     const fetchMock = stubFetch(Response.json({ id: "email-id" }));
 
-    await createEmailAdapter({
-      ...env,
-      SMTP_USER: "someone@gmail.com",
-      SMTP_PASS: "app-password",
-      SMTP_FROM: "UBC Access Map <someone@gmail.com>",
-    }).sendMagicLink(message);
+    await createEmailAdapter(env).sendMagicLink(message);
 
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1]?.body));
     expect(body.from).toBe("UBC Access Map <noreply@ubcaccessmap.xyz>");

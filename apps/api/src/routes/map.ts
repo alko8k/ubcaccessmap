@@ -1,6 +1,6 @@
 import { buildingAliasCodes } from "../lib/buildingAliases.js";
 import { Router } from "express";
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { FactState, Prisma, PrismaClient } from "@prisma/client";
 import { boundsQuerySchema, type BuildingSummary } from "@ubc-access-map/shared";
 import { badRequest } from "../errors.js";
 import { toWashroomSummary } from "../lib/serialize.js";
@@ -12,6 +12,19 @@ function buildingMatch(q: string): Prisma.BuildingWhereInput {
       { name: { contains: q, mode: "insensitive" } },
       { code: { contains: q, mode: "insensitive" } },
       ...(aliases.length ? [{ code: { in: aliases } }] : []),
+    ],
+  };
+}
+
+/** The building's value, or the washroom's own while the building's is unknown. */
+function stepFreeMatch(value: FactState): Prisma.WashroomWhereInput {
+  return {
+    OR: [
+      { building: { stepFreeAccess: value } },
+      {
+        building: { stepFreeAccess: "unknown" },
+        attributes: { some: { key: "stepFreeBuildingAccess", value } },
+      },
     ],
   };
 }
@@ -44,20 +57,20 @@ export function mapRouter(prisma: PrismaClient) {
         building: {
           centroidLng: { gte: query.west, lte: query.east },
           centroidLat: { gte: query.south, lte: query.north },
-          ...(query.stepFreeBuildingAccess
-            ? { stepFreeAccess: query.stepFreeBuildingAccess }
-            : {}),
           ...(query.q ? buildingMatch(query.q) : {}),
         },
         ...(query.genderType ? { genderType: query.genderType } : {}),
         ...(query.rank ? { rankLetter: query.rank } : {}),
-        AND: attributeFilters
-          .filter(([, value]) => value)
-          .map(([key, value]) => ({
-            attributes: {
-              some: { key, value: value! },
-            },
-          })),
+        AND: [
+          ...attributeFilters
+            .filter(([, value]) => value)
+            .map(([key, value]) => ({
+              attributes: {
+                some: { key, value: value! },
+              },
+            })),
+          ...(query.stepFreeBuildingAccess ? [stepFreeMatch(query.stepFreeBuildingAccess)] : []),
+        ],
       };
 
       const [buildings, washrooms] = await Promise.all([
@@ -74,6 +87,8 @@ export function mapRouter(prisma: PrismaClient) {
         prisma.washroom.findMany({
           where: washroomWhere,
           include: washroomInclude,
+          // Without this, saving a vote moves a washroom to the end of the list.
+          orderBy: [{ building: { name: "asc" } }, { name: "asc" }, { id: "asc" }],
         }),
       ]);
 
@@ -109,54 +124,6 @@ export function mapRouter(prisma: PrismaClient) {
 
       response.status(200).json({
         buildings: visibleBuildings,
-        washrooms: washrooms.map(toWashroomSummary),
-      });
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  router.get("/api/search", async (request, response, next) => {
-    try {
-      const q = String(request.query.q ?? "").trim();
-      if (q.length < 2) {
-        response.status(200).json({ buildings: [], washrooms: [] });
-        return;
-      }
-
-      const [buildings, washrooms] = await Promise.all([
-        prisma.building.findMany({
-          where: buildingMatch(q),
-          take: 8,
-          include: { washrooms: { select: { rankLetter: true } } },
-        }),
-        prisma.washroom.findMany({
-          where: {
-            OR: [
-              { name: { contains: q, mode: "insensitive" } },
-              { building: buildingMatch(q) },
-            ],
-          },
-          take: 8,
-          include: washroomInclude,
-        }),
-      ]);
-
-      response.status(200).json({
-        buildings: buildings.map((building) => ({
-          id: building.id,
-          sourceId: building.sourceId,
-          name: building.name,
-          code: building.code,
-          centroidLat: building.centroidLat,
-          centroidLng: building.centroidLng,
-          footprint: building.footprint,
-          heightM: building.heightM,
-          stepFreeAccess: building.stepFreeAccess,
-          hours: building.hours,
-          washroomCount: building.washrooms.length,
-          bestRank: bestRank(building.washrooms.map((washroom) => washroom.rankLetter)),
-        })),
         washrooms: washrooms.map(toWashroomSummary),
       });
     } catch (error) {

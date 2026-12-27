@@ -25,6 +25,15 @@ export function authRouter(options: {
   };
   const emailLimiter = createRateLimiter({ ...limiterDefaults, name: "link-email", max: 5 });
   const ipLimiter = createRateLimiter({ ...limiterDefaults, name: "link-ip", max: 20 });
+  // Resend's free plan sends 100 emails a day for the whole site, so one
+  // connection can't use them all. Loose, because campus Wi-Fi may be shared.
+  const dailyIpLimiter = createRateLimiter({
+    ...limiterDefaults,
+    name: "link-ip-day",
+    windowMs: 24 * 60 * 60 * 1000,
+    max: 40,
+    message: "Too many sign-in links were requested from this network today. Try again tomorrow.",
+  });
 
   router.post("/api/auth/request-link", async (request, response, next) => {
     try {
@@ -34,8 +43,10 @@ export function authRouter(options: {
       }
 
       const email = parsed.data.email;
-      await ipLimiter(request.ip ?? "unknown");
+      const ip = request.ip ?? "unknown";
+      await ipLimiter(ip);
       await emailLimiter(email);
+      await dailyIpLimiter(ip);
 
       const token = randomToken();
       const tokenHash = hashSecret(token, options.env.SESSION_SECRET);

@@ -46,11 +46,9 @@ describe.skipIf(!databaseUrl)("washroom submissions", () => {
   /** Everything the public can see that mentions the submitted name. */
   async function publicMatches() {
     const map = await request(app).get("/api/map?west=-1&south=-1&east=1&north=1").expect(200);
-    const search = await request(app).get(`/api/search?q=${encodeURIComponent(valid.name)}`);
     const building = map.body.buildings.find(({ id }: { id: string }) => id === buildingId);
     return {
       map: map.body.washrooms.filter(({ name }: { name: string }) => name === valid.name).length,
-      search: search.body.washrooms.length,
       count: building.washroomCount,
     };
   }
@@ -88,12 +86,12 @@ describe.skipIf(!databaseUrl)("washroom submissions", () => {
   it("keeps a submission off every public endpoint until an admin approves it", async () => {
     const { body: submission } = await submit().expect(201);
     expect(submission.status).toBe("pending");
-    expect(await publicMatches()).toEqual({ map: 0, search: 0, count: 0 });
+    expect(await publicMatches()).toEqual({ map: 0, count: 0 });
     await request(app).get(`/api/washrooms/${submission.id}`).expect(404);
     expect(sendNotification).toHaveBeenCalledTimes(1);
 
     const { body: approved } = await review(submission.id, "approve").expect(200);
-    expect(await publicMatches()).toEqual({ map: 1, search: 1, count: 1 });
+    expect(await publicMatches()).toEqual({ map: 1, count: 1 });
 
     const { body: detail } = await request(app).get(`/api/washrooms/${approved.washroomId}`);
     expect(detail).toMatchObject({
@@ -144,7 +142,7 @@ describe.skipIf(!databaseUrl)("washroom submissions", () => {
     await review(body.id, "reject").expect(200);
     await review(body.id, "reject").expect(200);
     await review(body.id, "approve").expect(409);
-    expect(await publicMatches()).toEqual({ map: 0, search: 0, count: 0 });
+    expect(await publicMatches()).toEqual({ map: 0, count: 0 });
     await review("nope", "approve").expect(404);
   });
 

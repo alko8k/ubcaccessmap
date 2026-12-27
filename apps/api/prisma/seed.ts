@@ -874,7 +874,13 @@ async function seed() {
     const saved = existing
       ? await prisma.building.update({
           where: { id: existing.id },
-          data: { ...shared, hours: existing.hours ?? building.hours },
+          data: {
+            ...shared,
+            hours: existing.hours ?? building.hours,
+            // Admins can correct this, so reseeding only fills a gap.
+            stepFreeAccess:
+              existing.stepFreeAccess === "unknown" ? building.stepFreeAccess : existing.stepFreeAccess,
+          },
         })
       : await prisma.building.create({
           data: { ...shared, sourceId: building.sourceId, hours: building.hours },

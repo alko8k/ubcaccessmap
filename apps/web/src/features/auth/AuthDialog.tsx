@@ -41,7 +41,7 @@ export function AuthDialog({ open, onClose }: Props) {
       setMessage("Check your inbox for a single-use sign-in link. It expires in 15 minutes.");
       if (import.meta.env.DEV) {
         // Returns a link only while the API is falling back to the in-memory
-        // adapter; once SMTP is configured the mail is really sent.
+        // adapter; once Resend is configured the mail is really sent.
         const inbox = await fetchDevMagicLink(email);
         setDevUrl(inbox.url);
       }

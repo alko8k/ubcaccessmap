@@ -21,4 +21,11 @@ describe("spread", () => {
     expect(positions.get("b")![1]).toBeCloseTo(49.26, 10);
     expect(positions.get("elsewhere")).toEqual([-123.24, 49.26]);
   });
+
+  it("keeps dots apart when a building has many washrooms", () => {
+    const points = [...spread(Array.from({ length: 31 }, (_, i) => at(`${i}`, -123.25, 49.26))).values()];
+    const gap = Math.hypot(points[1][0] - points[0][0], (points[1][1] - points[0][1]) / 0.65);
+    // About one dot's width at the zoom a selected washroom is shown at.
+    expect(gap).toBeGreaterThan(0.00006);
+  });
 });
